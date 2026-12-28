@@ -80,10 +80,11 @@ service.
 - **`validate` makes static checks only.** It runs while an administrator saves the realm: no network calls.
 - **Failures are `EmailException`s** with a message an administrator can act on. Redact email addresses, and never
   include a credential or a token. Do not log recipients.
-- **Temporary failures carry an `IOException`** in their chain of causes: the same request can succeed later, as the
-  service documents it. A refusal has none, and neither has an email that the service already accepted, because a
-  caller sends again what has one. Build the exception with `TransportResponse.failure`, so that the service's text
-  never gets into the cause.
+- **A temporary failure has an `IOException` somewhere in its chain of causes**, not necessarily as the direct cause:
+  the same request can succeed later, as the service documents it. A refusal, a configuration or programming error and
+  an email that the service already accepted have none anywhere, because a caller sends again what has one. Drop the
+  cause of a local `IOException` that trying again does not cure (Jackson's exceptions are such). For an answer of a
+  service, build the exception with `TransportResponse.failure`, so that its text never gets into the cause.
 - **Never resend a message whose request may have reached the service.** Without an idempotency key, a retry is a
   second email in someone's inbox.
 - **All I/O is bounded**: finite connect and read timeouts, capped response bodies, no redirects. The send runs inside

@@ -64,7 +64,8 @@ final class IamCredentialsSigner implements AssertionSigner {
                     Map.of("Authorization", caller.fetch(transport, timeouts).bearer()),
                     Map.of("payload", JsonSerialization.writeValueAsString(payload)), timeouts);
         } catch (IOException e) {
-            throw new EmailException("Failed to serialise the claims to sign", e);
+            // Without the cause, which is an IOException and can quote the claims: trying again fails again.
+            throw new EmailException("Failed to serialise the claims to sign (" + e.getClass().getSimpleName() + ")");
         }
         TransportResponse response = transport.send(SERVER_NAME, request);
         if (!response.isSuccessful()) {

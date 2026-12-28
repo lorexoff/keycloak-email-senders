@@ -65,6 +65,9 @@ class Microsoft365EmailSenderProviderTest {
             "401 | InvalidAuthenticationToken | false",
             "403 | ErrorAccessDenied | false",
             "404 | ErrorItemNotFound | false",
+            // Graph's status for a mailbox that is out of storage, and one that asks to slow down.
+            "507 | ErrorQuotaExceeded | false",
+            "509 | ErrorTooMuchBandwidth | true",
             "429 | ErrorSendAsDenied | false",
             "503 | MailboxNotEnabledForRESTAPI | false"})
     void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, String code, boolean temporary) throws Exception {

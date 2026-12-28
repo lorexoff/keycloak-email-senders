@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import io.github.lorexoff.keycloak.email.core.AccessToken;
@@ -341,7 +342,9 @@ class GoogleAuthenticationTest {
         Path file = directory.resolve("key.json");
         String location = "key-file points at " + file + ", which ";
 
-        assertBrokenKeyFile(file, location + "cannot be read", secret);
+        assertBrokenKeyFile(file, location + "cannot be read: there is no such file", secret);
+        // Configuration: trying again reads the same nothing.
+        assertThat(assertThrows(EmailException.class, () -> fetch(keyFileOptions(file))).getCause(), is(nullValue()));
 
         Files.writeString(file, key.privateKeyBase64());
         assertBrokenKeyFile(file, location + "is not JSON", secret);
@@ -365,6 +368,57 @@ class GoogleAuthenticationTest {
         Path file = directory.resolve("key.json");
 
         assertBrokenKeyFile(key, file, field, "", "key-file points at " + file + ", which has no " + field);
+    }
+
+    @Test
+    void givesClaimsThatCannotBeSerialisedNoCause() throws Exception {
+        Path file = new TestKey().write(directory.resolve("key.json"));
+        metadata.respondWith(200, token(CALLER_TOKEN));
+        Map<String, Object> claims = Map.of("claim", new Unserialisable());
+
+        for (AssertionSigner signer : List.of(new KeyFileSigner(file.toString()),
+                new IamCredentialsSigner(SERVICE_ACCOUNT, CallerTokens.metadata(metadata)))) {
+            EmailException failure = assertThrows(EmailException.class,
+                    () -> signer.sign(claims, transport, TIMEOUTS));
+
+            assertThat(failure.getMessage(), allOf(endsWith("(JsonMappingException)"), not(containsString("secret"))));
+            assertThat(failure.getCause(), is(nullValue()));
+        }
+    }
+
+    @Test
+    void marksATokenExchangeThatGotNoAnswerAsTemporary() throws Exception {
+        transport.failWith(new IOException("Read timed out"));
+        Map<String, String> options = federationOptions();
+
+        EmailException failure = assertThrows(EmailException.class, () -> fetch(options));
+
+        boolean temporary = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            temporary |= cause instanceof IOException;
+        }
+        assertThat(temporary, is(true));
+    }
+
+    @Test
+    void marksTemporarilyUnavailableAsTemporary() throws Exception {
+        transport.respondWith(400, "{\"error\":\"temporarily_unavailable\"}");
+        Map<String, String> options = federationOptions();
+
+        EmailException failure = assertThrows(EmailException.class, () -> fetch(options));
+
+        assertThat(failure.getMessage(), endsWith("[temporary: try again later]"));
+        boolean temporary = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            temporary |= cause instanceof IOException;
+        }
+        assertThat(temporary, is(true));
+    }
+
+    public static final class Unserialisable {
+        public String getValue() {
+            throw new IllegalStateException("secret content");
+        }
     }
 
     private void assertBrokenKeyFile(TestKey key, Path file, String field, String value, String expected)

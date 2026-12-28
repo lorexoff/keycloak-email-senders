@@ -118,16 +118,16 @@ class SesErrorResponseTest {
     }
 
     /**
-     * Throttling has to be recognised by error name, not by status: SES returns
-     * {@code LimitExceededException} with HTTP 400, so classifying on the status alone tells an
-     * administrator to fix a configuration when the account has simply hit its sending quota.
+     * Throttling has to be recognised by error name, not by status: SES returns {@code ThrottlingException}
+     * with HTTP 400. {@code LimitExceededException} is not throttling: it is "too many instances of the
+     * specified resource type", which waiting does not change.
      */
     @Test
     void classifiesThrottlingByErrorNameAndNotOnlyByStatus() {
         assertThat(throttling(429, "{}"), is(true));
         assertThat(throttling(400, "{\"__type\":\"TooManyRequestsException\"}"), is(true));
         assertThat(throttling(400, "{\"__type\":\"ThrottlingException\"}"), is(true));
-        assertThat(throttling(400, "{\"__type\":\"LimitExceededException\"}"), is(true));
+        assertThat(throttling(400, "{\"__type\":\"LimitExceededException\"}"), is(false));
         assertThat(throttling(400, "{\"__type\":\"MessageRejected\"}"), is(false));
     }
 

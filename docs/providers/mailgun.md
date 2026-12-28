@@ -97,6 +97,8 @@ everything in the account, for every domain.
 - **Temporary failures are marked.** HTTP 420, 429, 5xx and network errors give an `EmailException` with an
   `IOException` cause, so that a caller can decide to send again; after a 5xx or a network error that email can arrive
   twice.
+- **Sending limits.** Whether a daily or account sending limit answers with one of the statuses reported as temporary
+  has not been verified.
 - **One attempt per email.** Mailgun documents no idempotency key, and rate limits (HTTP 420 and 429) and server errors
   are reported as temporary. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and

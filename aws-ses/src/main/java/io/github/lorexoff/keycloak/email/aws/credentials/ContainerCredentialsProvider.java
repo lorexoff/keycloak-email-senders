@@ -219,6 +219,7 @@ public final class ContainerCredentialsProvider implements AwsCredentialsProvide
         try {
             token = Files.readString(Paths.get(file), StandardCharsets.UTF_8);
         } catch (IOException | InvalidPathException e) {
+            // With the cause, so temporary: the platform rewrites the file, which can be missing for a moment.
             throw new AwsCredentialsException(AUTHORIZATION_TOKEN_FILE_VARIABLE + " (" + file + ") cannot be read", e);
         }
         return headerValue(token, AUTHORIZATION_TOKEN_FILE_VARIABLE + " (" + file + ")");

@@ -149,6 +149,17 @@ class AccessTokenTest {
                 + " <redacted> and <redacted> of <address redacted> are wrong [trace id: <redacted>]"));
     }
 
+    /** RFC 6749 names the error; Entra documents it as one to retry. */
+    @Test
+    void marksTemporarilyUnavailableAsTemporaryWhateverTheStatus() {
+        transport.respondWith(400, "{\"error\":\"temporarily_unavailable\"}");
+
+        Throwable cause = assertThrows(EmailException.class, this::request).getCause();
+
+        assertThat(cause, is(instanceOf(IOException.class)));
+        assertThat(cause.getMessage(), is("HTTP 400"));
+    }
+
     private AccessToken request() throws EmailException {
         return AccessToken.request(SERVER, transport, TOKEN_ENDPOINT, form, TIMEOUTS);
     }

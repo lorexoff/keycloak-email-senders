@@ -124,7 +124,10 @@ public final class ProfileCredentialsProvider implements AwsCredentialsProvider 
             // Read first, then classify the failure. An existence check up front would file a
             // present-but-unreadable profile under "not configured", and the chain would move on to
             // another source instead of naming the file the operator has to fix.
-            throw new AwsCredentialsException("The AWS profile file " + file + " exists but cannot be read", e);
+            // Without the cause: the operator has to fix the file, and an IOException would mark the
+            // failure as temporary.
+            throw new AwsCredentialsException("The AWS profile file " + file + " exists but cannot be read ("
+                    + e.getClass().getSimpleName() + ")");
         }
         return parseSection(content, section);
     }

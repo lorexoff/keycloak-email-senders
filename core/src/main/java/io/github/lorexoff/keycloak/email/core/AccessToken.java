@@ -57,6 +57,16 @@ public record AccessToken(Secret secret, Duration lifetime) {
         return parse(serverName, response, form);
     }
 
+    /**
+     * Whether a token endpoint that refused may issue the token later: a status that says so, or the error
+     * {@code temporarily_unavailable} of RFC 6749 with any status, which Entra ID documents as one to retry
+     * (https://learn.microsoft.com/en-us/entra/identity-platform/reference-error-codes).
+     */
+    public static boolean isTemporaryRefusal(TransportResponse response) {
+        return !response.isSuccessful() && (TransportResponse.isTemporaryStatus(response.status())
+                || "temporarily_unavailable".equals(response.json().path("error").asText("")));
+    }
+
     /** Reads the answer to a request that is not a form POST, such as a GET to a metadata server. */
     public static AccessToken parse(String serverName, TransportResponse response) throws EmailException {
         return parse(serverName, response, Map.of());
@@ -66,8 +76,7 @@ public record AccessToken(Secret secret, Duration lifetime) {
             throws EmailException {
         JsonNode body = response.json();
         if (!response.isSuccessful()) {
-            throw response.failure(refusal(serverName, response.status(), body, form),
-                    TransportResponse.isTemporaryStatus(response.status()));
+            throw response.failure(refusal(serverName, response.status(), body, form), isTemporaryRefusal(response));
         }
         // asLong reads a number and a numeric string alike: some metadata servers send the latter.
         long lifetimeSeconds = body.path("expires_in").asLong(0);

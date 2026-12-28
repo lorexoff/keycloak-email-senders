@@ -202,11 +202,13 @@ public final class ComposedMessage {
 
             return new ComposedMessage(from, replyTo, recipient, subject, textBody, htmlBody, serialize(message));
         } catch (UnsupportedEncodingException e) {
-            throw new EmailException("Failed to encode email address", e);
+            // No cause here or below: composing again fails again, and an IOException in the chain
+            // would mark the failure as temporary. Only the class name, since the text can quote the email.
+            throw new EmailException("Failed to encode email address");
         } catch (AddressException e) {
             throw new EmailException("Invalid email address format", e);
         } catch (MessagingException | IOException e) {
-            throw new EmailException("Failed to compose the email message", e);
+            throw new EmailException("Failed to compose the email message (" + e.getClass().getSimpleName() + ")");
         }
     }
 

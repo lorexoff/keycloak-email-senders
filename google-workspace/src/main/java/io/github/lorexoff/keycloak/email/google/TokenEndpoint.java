@@ -48,9 +48,9 @@ final class TokenEndpoint {
                 throw e;
             }
             String remedy = advice.get(response.json().path("error").asText(""));
+            boolean temporary = AccessToken.isTemporaryRefusal(response);
             throw response.failure(e.getMessage() + (remedy == null ? "" : " [" + remedy + "]")
-                    + GoogleApiError.temporary(response.status()),
-                    TransportResponse.isTemporaryStatus(response.status()));
+                    + (temporary ? GoogleApiError.TEMPORARY : ""), temporary);
         }
     }
 }

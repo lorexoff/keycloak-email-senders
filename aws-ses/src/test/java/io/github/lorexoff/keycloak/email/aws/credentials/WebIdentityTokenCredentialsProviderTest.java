@@ -328,6 +328,35 @@ class WebIdentityTokenCredentialsProviderTest {
         assertThat(transport.lastRequest().bodyAsString(), containsString("RoleSessionName=from-a-system-property"));
     }
 
+    /**
+     * STS answers 400 to these too:
+     * https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html
+     */
+    @ParameterizedTest
+    @CsvSource({"IDPCommunicationError, true", "Throttling, true", "ThrottlingException, true",
+        "InvalidIdentityToken, false"})
+    void marksTheErrorsThatStsSaysToRetryAsTemporary(String code, boolean temporary) throws Exception {
+        FakeTransport transport = new FakeTransport()
+                .respondWith(400, "<ErrorResponse><Error><Code>" + code + "</Code></Error></ErrorResponse>");
+        AwsCredentialsProvider provider = new WebIdentityTokenCredentialsProvider(configured());
+
+        Throwable cause = assertThrows(AwsCredentialsException.class, () -> provider.resolve(transport)).getCause();
+
+        assertThat(cause instanceof IOException, is(temporary));
+    }
+
+    /** The platform rewrites the token file, so it can be missing for a moment. */
+    @Test
+    void marksATokenFileThatCannotBeReadAsTemporary() {
+        TestEnvironment environment = TestEnvironment.empty()
+                .with(TOKEN_FILE_VARIABLE, "/nonexistent/token").with(ROLE_ARN_VARIABLE, ROLE_ARN);
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new WebIdentityTokenCredentialsProvider(environment).resolve(new FakeTransport()));
+
+        assertThat(failure.getCause(), is(instanceOf(IOException.class)));
+    }
+
     private TestEnvironment configured() throws IOException {
         return TestEnvironment.empty()
                 .with(TOKEN_FILE_VARIABLE, writeTokenFile(TOKEN + "\n"))

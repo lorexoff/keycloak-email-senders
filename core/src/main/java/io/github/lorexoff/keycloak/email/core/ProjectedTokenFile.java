@@ -46,6 +46,7 @@ public final class ProjectedTokenFile {
         try (InputStream in = Files.newInputStream(Path.of(path))) {
             content = in.readNBytes(MAX_BYTES + 1);
         } catch (IOException | InvalidPathException e) {
+            // With the cause, so temporary: the platform rewrites the file, which can be missing for a moment.
             throw new EmailException(location + "cannot be read", e);
         }
         if (content.length > MAX_BYTES) {

@@ -237,6 +237,17 @@ class ContainerCredentialsProviderTest {
                 () -> assertRefusesToken(TOKEN_FILE_VARIABLE, tokenFile.toString()));
     }
 
+    /** The platform rewrites the token file, so it can be missing for a moment. */
+    @Test
+    void marksATokenFileThatCannotBeReadAsTemporary() {
+        TestEnvironment environment = withRelativeUri().with(TOKEN_FILE_VARIABLE, "/nonexistent/token");
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new ContainerCredentialsProvider(environment).resolve(transport));
+
+        assertThat(failure.getCause(), is(instanceOf(IOException.class)));
+    }
+
     private static void assertRefusesToken(String variable, String value) {
         TestEnvironment environment = withFullUri("http://127.0.0.1:1/creds").with(variable, value);
 

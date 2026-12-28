@@ -34,7 +34,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 record GoogleApiError(int status, String reason, String message) {
 
     /** For the administrator only: nothing sends the message again. */
-    private static final String TEMPORARY = " [temporary: try again later]";
+    static final String TEMPORARY = " [temporary: try again later]";
 
     /** Gmail reports an exceeded rate as 403 as well as 429. */
     private static final Set<String> RATE_REASONS = Set.of("rateLimitExceeded", "userRateLimitExceeded");
@@ -59,10 +59,5 @@ record GoogleApiError(int status, String reason, String message) {
      */
     boolean isTemporary() {
         return TransportResponse.isTemporaryStatus(status) || status == 403 && RATE_REASONS.contains(reason);
-    }
-
-    /** The remark for a status that says "not now" rather than "no", or an empty string. */
-    static String temporary(int status) {
-        return TransportResponse.isTemporaryStatus(status) ? TEMPORARY : "";
     }
 }

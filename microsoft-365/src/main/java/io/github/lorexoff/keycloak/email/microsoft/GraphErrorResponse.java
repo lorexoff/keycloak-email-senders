@@ -107,6 +107,10 @@ record GraphErrorResponse(int status, String code, String message, String reques
         if (status == 404 || (code != null && NO_CLOUD_MAILBOX.contains(code))) {
             return "the sender must be a mailbox hosted in Exchange Online";
         }
+        // A 5xx that waiting does not cure: https://learn.microsoft.com/en-us/graph/errors
+        if (status == 507) {
+            return "the sending mailbox is out of storage: free space in it, Sent Items included";
+        }
         return null;
     }
 }

@@ -55,7 +55,8 @@ class ResendEmailSenderProviderTest {
             "500 | application_error | true",
             "503 | service_unavailable | true",
             "403 | validation_error | false",
-            "422 | missing_required_field | false"})
+            "422 | missing_required_field | false",
+            "409 | concurrent_idempotent_requests | false"})
     void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, String name, boolean temporary) throws Exception {
         transport.respondWith(status, "{\"name\":\"" + name + "\",\"message\":\"Cannot send to " + RECIPIENT + "\"}");
 

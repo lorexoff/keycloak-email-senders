@@ -12,6 +12,12 @@ All notable changes to this project are documented here. The format follows
   or a server error has an `IOException` in its causes, as the one for a network error already did. That includes busy
   token and credential endpoints, and a send that timed out waiting for another send's access token. Refusals, used up
   quotas included, have none. Each provider still makes one attempt.
+- Local errors that trying again does not cure no longer carry an `IOException`: an email that cannot be composed or
+  serialised, claims that cannot be signed, a Google key file or an AWS profile file that cannot be read. The message
+  names the reason or the class of the error.
+- `aws-ses`: `LimitExceededException`, a limit on the number of resources, is no longer reported as a used up sending
+  rate or quota.
+- `microsoft-365`: HTTP 507, a mailbox out of storage, is a refusal with advice of its own.
 - `aws-ses`: an email that SES accepted with a response that cannot be read is no longer reported with an `IOException`
   cause, which told a caller that retries to send it again.
 
