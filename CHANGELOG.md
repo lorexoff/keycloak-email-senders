@@ -10,8 +10,9 @@ All notable changes to this project are documented here. The format follows
 
 - Every service: a caller can now tell a temporary failure from a refusal. The `EmailException` for a throttled request
   or a server error has an `IOException` in its causes, as the one for a network error already did. That includes busy
-  token and credential endpoints, and a send that timed out waiting for another send's access token. Refusals, used up
-  quotas included, have none. Each provider still makes one attempt.
+  token and credential endpoints, and a send that timed out waiting for another send's access token. Refusals have none,
+  and neither do the used up quotas that Resend and Google report with an error of their own. Each provider still makes
+  one attempt.
 - Local errors that trying again does not cure no longer carry an `IOException`: an email that cannot be composed or
   serialised, claims that cannot be signed, a Google key file or an AWS profile file that cannot be read. The message
   names the reason or the class of the error.

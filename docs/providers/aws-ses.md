@@ -196,6 +196,8 @@ the v2 `SendEmail` operation. Keep `ses:SendRawEmail` only if you want to be abl
   source that answers 429, 5xx or a retryable STS error give an `EmailException` with an `IOException` in its causes; a
   refusal, including `LimitExceededException`, does not. The caller decides whether to try again. After a
   5xx or a network error, SES may already have accepted the message, so another attempt can, rarely, deliver it twice.
+  A used up daily quota counts as temporary too, because SES reports it with the same `ThrottlingException` as a sending
+  rate, and it can last for hours.
 - **One attempt per email.** The SES API has no idempotency token. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and
   deliver the email twice; the provider logs a warning at startup.
