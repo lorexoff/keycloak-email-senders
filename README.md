@@ -44,9 +44,10 @@ Each service is its own jar, `keycloak-email-sender-<id>-<version>.jar`. Install
 - **An EU endpoint:** Amazon SES (an EU region), SendGrid (`region=eu`, on a Pro plan or above) or Mailgun
   (`region=eu`).
 
-Microsoft 365, Google Workspace, SendGrid, Mailgun, Postmark and Resend were written from the vendors' documentation and
-tested against stubs of their APIs, **not yet with real accounts**. Try the one you choose with **Test connection** before
-you rely on it, and please [report](https://github.com/lorexoff/keycloak-email-senders/issues) what you find.
+The six services added in 1.1.0 were written from the vendors' documentation and are tested against stubs of their APIs.
+Resend has also been tried with a real account; Microsoft 365, Google Workspace, SendGrid, Mailgun and Postmark **have
+not yet**. Try the one you choose with **Test connection** before you rely on it, and please
+[report](https://github.com/lorexoff/keycloak-email-senders/issues) what you find.
 
 ## Quick start
 

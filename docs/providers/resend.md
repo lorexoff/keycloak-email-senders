@@ -103,19 +103,20 @@ includes convincing password reset messages, but it cannot read sent email, cont
   [quotas and limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits).
 - **Suppressed recipients.** Resend [skips sending](https://resend.com/docs/dashboard/emails/email-suppressions) to
   addresses on the team's suppression list (hard bounces, spam complaints, manual entries), across all domains.
-  Resend does not document what the send request answers then. If it succeeds, Keycloak reports
-  no error for an email that never arrives. Check the logs and suppression list in the Resend dashboard.
+  The send request still succeeds, so Keycloak reports no error for an email that never arrives. Check the logs and
+  suppression list in the Resend dashboard.
 - **Text part.** For an HTML-only email the provider sends an empty `text`, because Resend otherwise
   generates a text part from the HTML.
 - **Data residency.** The sending [region](https://resend.com/docs/dashboard/domains/regions) is chosen per domain,
   but account data, email metadata and logs are stored in the United States whatever the region. Resend keeps email
   content and logs for 30 days on the plans below Enterprise, and they include the action links.
 - **Display names.** Names with commas or quotes are quoted as in RFC 5322 and non-ASCII names are sent as UTF-8.
-  Resend documents only the `Name <email@example.com>` form, not how it treats either.
+  Resend documents only the `Name <email@example.com>` form, but From names of both kinds arrive intact.
 - **Testing.** There is no sandbox. The addresses `delivered@resend.dev`, `bounced@resend.dev`,
   `complained@resend.dev` and `suppressed@resend.dev`
   [simulate events](https://resend.com/docs/dashboard/emails/send-test-emails) and count against the quota.
-- **Not tried with a real account.** The provider is tested against a stub of the documented API.
+- **Tried with a real account.** On 2026-12-28, version 1.1.0 on Keycloak 26.8.4 delivered password reset and test
+  emails from a verified domain, with their links unchanged. The automated tests use a stub of the documented API.
 
 To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
 
@@ -130,7 +131,8 @@ Errors read `Resend rejected the message (HTTP <status>, <name>): <text from Res
 | `(HTTP 401, validation_error)` or `(HTTP 401, missing_api_key)` | The key is wrong, deleted or inactive | Create a new key |
 | `(HTTP 403, validation_error)`, domain not verified | The *From* domain is not verified | Verify the domain, or correct *From* |
 | `(HTTP 403, validation_error)`, only testing emails | The sender is `resend.dev`, which reaches only your own address | Send from your verified domain |
-| `(HTTP 403)` with no name | A proxy refused the request, or the `User-Agent` header was removed on the way | Check proxies between Keycloak and Resend |
+| `(HTTP 403): This API key is not authorized to send emails from ...` | The key is limited to another domain, or *From* is wrong | Correct *From*, or create a key for that domain |
+| `(HTTP 403)` with no name and no text from Resend | A proxy refused the request, or the `User-Agent` header was removed on the way | Check proxies between Keycloak and Resend |
 | `(HTTP 429, rate_limit_exceeded) ... [temporary: the same email can succeed later]` | More than the team's requests per second | Ask the user to try again, or ask Resend for a higher limit |
 | `(HTTP 429, daily_quota_exceeded)` or `monthly_quota_exceeded` `... [the account's sending quota is used up]` | The plan's quota | Wait for the reset or upgrade |
 | `(HTTP 5xx ...) [temporary: the same email can succeed later]` | A fault at Resend | Try again later; see [Resend's status page](https://resend-status.com) |
