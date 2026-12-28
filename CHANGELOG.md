@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The `aws-ses` guide named the wrong IAM action. The provider needs `ses:SendRawEmail`: with `ses:SendEmail` alone,
+  Amazon SES refuses every email with HTTP 403.
+
 ## [1.1.1] - 2026-12-28
 
 ### Fixed

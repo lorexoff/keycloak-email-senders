@@ -150,7 +150,7 @@ There is **deliberately no option for credentials**, so that no secret can end u
 
 ## Permissions
 
-The sending principal needs `ses:SendEmail` on the sending identity:
+The sending principal needs `ses:SendRawEmail` on the sending identity:
 
 ```json
 {
@@ -158,7 +158,7 @@ The sending principal needs `ses:SendEmail` on the sending identity:
   "Statement": [
     {
       "Effect": "Allow",
-      "Action": ["ses:SendEmail"],
+      "Action": ["ses:SendRawEmail"],
       "Resource": "arn:aws:ses:eu-central-1:111122223333:identity/example.org",
       "Condition": {
         "StringEquals": { "ses:FromAddress": "no-reply@example.org" }
@@ -169,11 +169,12 @@ The sending principal needs `ses:SendEmail` on the sending identity:
 ```
 
 Keycloak only ever sends from the realm's configured *From* address, so the `ses:FromAddress` condition can
-be that address. This example policy has not been tested against an AWS account: check it against your own
-identities.
+be that address.
 
-A policy written for the SMTP interface grants `ses:SendRawEmail`, the v1 action, which does not authorize
-the v2 `SendEmail` operation. Keep `ses:SendRawEmail` only if you want to be able to switch back to SMTP.
+The provider calls the v2 `SendEmail` operation with a raw MIME message, and for raw content SES checks
+`ses:SendRawEmail`. With `ses:SendEmail` alone the request is refused with HTTP 403. The provider does not need
+`ses:SendEmail`. This was checked with an AWS account on 2026-12-28. A policy written for the SMTP interface already
+grants the right action.
 
 ## Limits and behaviour to know
 
@@ -210,7 +211,7 @@ To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
 | Symptom | Cause and fix |
 |---|---|
 | `Amazon SES rejected the message (HTTP 400, MessageRejected): Email address is not verified` | The account is in the SES sandbox, or the From identity is not verified in this region. Verify the identity, or request production access. |
-| `HTTP 403`, `AccessDenied…` | The role lacks `ses:SendEmail` on the identity, or the `ses:FromAddress` condition does not match *From*. |
+| `HTTP 403`, `AccessDenied…` | The role lacks `ses:SendRawEmail` on the identity (`ses:SendEmail` is not enough), or the `ses:FromAddress` condition does not match *From*. |
 | A send fails although the identity is verified | The `region` option points at a region where the identity is not verified. Identities are per region. |
 | Slow first email outside AWS | The credential chain probed the EC2 metadata endpoint. Set `AWS_EC2_METADATA_DISABLED=true`. |
 | `…does not support internationalised … domains` | Configure the address with its ASCII-compatible domain (`xn--…`). See [Limits and behaviour to know](#limits-and-behaviour-to-know). |
