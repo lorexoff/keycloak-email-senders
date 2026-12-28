@@ -167,7 +167,7 @@ public final class InstanceMetadataCredentialsProvider implements AwsCredentials
      * @return the IMDSv2 session token, or {@code null} when there is no metadata service to talk
      *         to — which is what every non-EC2 host answers, and is not a failure
      */
-    private String fetchToken(HttpTransport transport, URI endpoint) {
+    private String fetchToken(HttpTransport transport, URI endpoint) throws AwsCredentialsException {
         TransportRequest request = new TransportRequest("PUT", URI.create(endpoint + TOKEN_PATH),
                 Map.of(TOKEN_TTL_HEADER, TOKEN_TTL_SECONDS), TransportRequest.NO_BODY,
                 TIMEOUT_MILLIS, TIMEOUT_MILLIS);
@@ -177,6 +177,11 @@ public final class InstanceMetadataCredentialsProvider implements AwsCredentials
         } catch (IOException e) {
             logger.debugf(e, "No EC2 instance metadata service at %s, this server is not an EC2 instance", endpoint);
             return null;
+        }
+        if (TransportResponse.isTemporaryStatus(response.status())) {
+            // Throttled or failing, not absent: "no credentials found" would read as final.
+            throw new AwsCredentialsException("EC2 instance metadata service answered HTTP " + response.status()
+                    + " for " + request.uri(), response.statusCause());
         }
         if (!response.isSuccessful()) {
             logger.debugf("EC2 instance metadata service at %s refused an IMDSv2 token with HTTP %d", endpoint,
@@ -200,7 +205,8 @@ public final class InstanceMetadataCredentialsProvider implements AwsCredentials
         }
         if (!response.isSuccessful()) {
             throw new AwsCredentialsException("EC2 instance metadata service answered HTTP " + response.status()
-                    + " for " + uri);
+                    + " for " + uri,
+                    TransportResponse.isTemporaryStatus(response.status()) ? response.statusCause() : null);
         }
         for (String line : response.bodyAsString().split("\n")) {
             String role = line.trim();
@@ -218,7 +224,8 @@ public final class InstanceMetadataCredentialsProvider implements AwsCredentials
         TransportResponse response = get(transport, uri, token);
         if (!response.isSuccessful()) {
             throw new AwsCredentialsException("EC2 instance metadata service answered HTTP " + response.status()
-                    + " for the credentials of role " + role);
+                    + " for the credentials of role " + role,
+                    TransportResponse.isTemporaryStatus(response.status()) ? response.statusCause() : null);
         }
 
         JsonNode document;

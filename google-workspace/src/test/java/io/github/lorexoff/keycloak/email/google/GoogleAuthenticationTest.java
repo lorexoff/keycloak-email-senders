@@ -51,13 +51,114 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The way to a Gmail access token, for each kind of authentication, with the exact requests it takes. */
 class GoogleAuthenticationTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksATokenEndpointThatIsBusyAsTemporary(int status, boolean temporary) throws Exception {
+        Path file = new TestKey().write(directory.resolve("key.json"));
+        transport.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(keyFileOptions(file))).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusyPlatformTokenExchangeAsTemporary(int status, boolean temporary) throws Exception {
+        transport.respondWith(status, "{}");
+        Map<String, String> options = federationOptions();
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(options)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusyMetadataServerAsTemporary(int status, boolean temporary) throws Exception {
+        metadata.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(metadataOptions())).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusySigningApiAsTemporary(int status, boolean temporary) throws Exception {
+        metadata.respondWith(200, token(CALLER_TOKEN));
+        transport.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(metadataOptions())).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String SIGNED_JWT = "fake.signed.jwt";
     private static final String PLATFORM_TOKEN = "fake.platform.jwt";

@@ -153,7 +153,8 @@ public final class WebIdentityTokenCredentialsProvider implements AwsCredentials
             throw new AwsCredentialsException("STS AssumeRoleWithWebIdentity call to " + endpoint + " failed", e);
         }
         if (!response.isSuccessful()) {
-            throw new AwsCredentialsException(failureMessage(roleArn, response));
+            throw new AwsCredentialsException(failureMessage(roleArn, response),
+                    TransportResponse.isTemporaryStatus(response.status()) ? response.statusCause() : null);
         }
         return credentials(parse(response.body()));
     }

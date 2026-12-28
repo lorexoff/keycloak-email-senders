@@ -8,8 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- `aws-ses`: the `EmailException` for a throttled request or a server error (HTTP 5xx) has an `IOException` cause, as
-  the one for a network error does, so that a caller can tell a temporary failure from a refusal.
+- Every service: a caller can now tell a temporary failure from a refusal. The `EmailException` for a throttled request
+  or a server error has an `IOException` in its causes, as the one for a network error already did. That includes busy
+  token and credential endpoints, and a send that timed out waiting for another send's access token. Refusals, used up
+  quotas included, have none. Each provider still makes one attempt.
+- `aws-ses`: an email that SES accepted with a response that cannot be read is no longer reported with an `IOException`
+  cause, which told a caller that retries to send it again.
 
 ## [1.1.0] - 2026-12-23
 

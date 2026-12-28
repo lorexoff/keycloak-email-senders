@@ -121,14 +121,17 @@ public class MailgunEmailSenderProvider extends ApiEmailSenderProvider {
         if (text != null) {
             description.append(": ").append(ServiceText.safe(text));
         }
-        // 420 is Mailgun's own status for the recipient rate limit of the send operations.
-        if (status == 420 || status == 429) {
+        // 420 is Mailgun's own status for the recipient rate limit of the send operations:
+        // https://documentation.mailgun.com/docs/mailgun/api-reference/api-overview
+        boolean rateLimited = status == 420 || status == 429;
+        boolean temporary = rateLimited || TransportResponse.isTemporaryStatus(status);
+        if (rateLimited) {
             description.append(" [temporary: Mailgun is limiting the sending rate, try again later]");
-        } else if (status >= 500) {
+        } else if (temporary) {
             description.append(" [temporary: Mailgun failed to handle the request, try again later]");
         }
         logger.warnf("Mailgun refused an email: status=%d", status);
-        return new EmailException(description.toString());
+        return response.failure(description.toString(), temporary);
     }
 
     /**

@@ -113,11 +113,14 @@ public class ResendEmailSenderProvider extends ApiEmailSenderProvider {
         if (text != null) {
             description.append(": ").append(text);
         }
-        if ("daily_quota_exceeded".equals(name) || "monthly_quota_exceeded".equals(name)) {
+        // https://resend.com/docs/api-reference/errors: the quotas answer 429 too, and reset in a day or a month.
+        boolean quota = "daily_quota_exceeded".equals(name) || "monthly_quota_exceeded".equals(name);
+        boolean temporary = !quota && TransportResponse.isTemporaryStatus(status);
+        if (quota) {
             description.append(" [the account's sending quota is used up]");
-        } else if (status == 429 || status >= 500) {
+        } else if (temporary) {
             description.append(" [temporary: the same email can succeed later]");
         }
-        return new EmailException(description.toString());
+        return response.failure(description.toString(), temporary);
     }
 }

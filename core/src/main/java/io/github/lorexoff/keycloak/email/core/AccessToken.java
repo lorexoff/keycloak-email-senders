@@ -66,7 +66,8 @@ public record AccessToken(Secret secret, Duration lifetime) {
             throws EmailException {
         JsonNode body = response.json();
         if (!response.isSuccessful()) {
-            throw new EmailException(refusal(serverName, response.status(), body, form));
+            throw response.failure(refusal(serverName, response.status(), body, form),
+                    TransportResponse.isTemporaryStatus(response.status()));
         }
         // asLong reads a number and a numeric string alike: some metadata servers send the latter.
         long lifetimeSeconds = body.path("expires_in").asLong(0);

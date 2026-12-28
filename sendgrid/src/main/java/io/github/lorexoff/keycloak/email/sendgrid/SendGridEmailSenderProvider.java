@@ -120,12 +120,13 @@ class SendGridEmailSenderProvider extends ApiEmailSenderProvider {
         if (!errors.isEmpty()) {
             description.append(": ").append(ServiceText.safe(String.join("; ", errors)));
         }
-        if (status == 429 || status >= 500) {
+        boolean temporary = TransportResponse.isTemporaryStatus(status);
+        if (temporary) {
             description.append(" [temporary: try again later]");
         }
         if (isNotBlank(errorId)) {
             description.append(" [error-id: ").append(errorId).append(']');
         }
-        return new EmailException(description.toString());
+        return response.failure(description.toString(), temporary);
     }
 }

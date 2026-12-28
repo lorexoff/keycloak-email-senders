@@ -55,11 +55,42 @@ import static io.github.lorexoff.keycloak.email.google.Fixtures.token;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class GoogleWorkspaceEmailSenderProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | rateLimitExceeded | true",
+            "403 | rateLimitExceeded | true",
+            "403 | userRateLimitExceeded | true",
+            "500 | backendError | true",
+            "503 | backendError | true",
+            "403 | dailyLimitExceeded | false",
+            "403 | domainPolicy | false",
+            "400 | badRequest | false",
+            "401 | authError | false",
+            "200 | rateLimitExceeded | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, String reason, boolean temporary)
+            throws Exception {
+        respondWithToken(GMAIL_TOKEN).respondWith(status, error(status, reason, "Refused"));
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> send("text", null)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
     private static final String ACCEPTED = "{\"id\":\"fake-id\",\"threadId\":\"fake-id\",\"labelIds\":[\"SENT\"]}";

@@ -36,11 +36,38 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class SendGridEmailSenderProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false",
+            "413 | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, boolean temporary) throws Exception {
+        transport.respondWith(status, "{\"errors\":[{\"message\":\"Refused\"}]}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> send("text", null)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String API_KEY = "SG.fake-test-key";
     private static final String RECIPIENT = "user@example.com";

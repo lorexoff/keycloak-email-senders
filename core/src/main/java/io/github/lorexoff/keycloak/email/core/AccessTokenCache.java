@@ -16,6 +16,7 @@
 
 package io.github.lorexoff.keycloak.email.core;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -142,7 +143,9 @@ public final class AccessTokenCache {
         } catch (ExecutionException e) {
             throw new EmailException(e.getCause().getMessage(), e.getCause());
         } catch (TimeoutException e) {
-            throw new EmailException("Timed out waiting for the access token that another send is requesting", e);
+            // This email was not sent, so it can be: an IOException in the chain says so.
+            throw new EmailException("Timed out waiting for the access token that another send is requesting",
+                    new IOException(e));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new EmailException("Interrupted while waiting for an access token", e);

@@ -16,6 +16,7 @@
 
 package io.github.lorexoff.keycloak.email.core;
 
+import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -25,15 +26,42 @@ import org.keycloak.email.EmailException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AccessTokenTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, boolean temporary) throws Exception {
+        transport.respondWith(status, "{\"error_description\":\"Refused\"}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                this::request).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String SERVER = "Example ID";
     private static final URI TOKEN_ENDPOINT = URI.create("https://login.example.com/token");

@@ -68,10 +68,11 @@ final class IamCredentialsSigner implements AssertionSigner {
         }
         TransportResponse response = transport.send(SERVER_NAME, request);
         if (!response.isSuccessful()) {
-            throw new EmailException(GoogleApiError.parse(response).describe(SERVER_NAME + " refused to sign")
+            GoogleApiError error = GoogleApiError.parse(response);
+            throw response.failure(error.describe(SERVER_NAME + " refused to sign")
                     + (response.status() == 403 ? " [the identity Keycloak runs as needs"
                             + " roles/iam.serviceAccountTokenCreator on the service account, and the API must be enabled"
-                            + " in its project]" : ""));
+                            + " in its project]" : ""), error.isTemporary());
         }
         String jwt = response.json().path("signedJwt").asText("");
         if (jwt.isBlank()) {

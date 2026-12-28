@@ -43,6 +43,8 @@ class PostmarkEmailSenderProvider extends ApiEmailSenderProvider {
     /** Said once per server: on every send it would be noise. */
     private static final AtomicBoolean ENVELOPE_FROM_WARNING_EMITTED = new AtomicBoolean();
 
+    private static final String TEMPORARY = "temporary: try again later";
+
     private final PostmarkConfig config;
 
     PostmarkEmailSenderProvider(PostmarkConfig config, HttpTransport transport) {
@@ -117,7 +119,8 @@ class PostmarkEmailSenderProvider extends ApiEmailSenderProvider {
         if (advice != null) {
             description.append(" [").append(advice).append(']');
         }
-        return new EmailException(description.toString());
+        // A refusal with advice of its own, or inside a 2xx answer, will be refused again.
+        return response.failure(description.toString(), TEMPORARY.equals(advice));
     }
 
     private static String advice(int status, int errorCode) {
@@ -132,7 +135,7 @@ class PostmarkEmailSenderProvider extends ApiEmailSenderProvider {
             case 412 -> "the account is pending approval: until then it can only send to the From domain";
             case 413 -> "the account is not approved to send: contact Postmark";
             case 1235 -> "the message-stream option names a stream that the server does not have";
-            default -> status == 429 || status >= 500 ? "temporary: try again later" : null;
+            default -> TransportResponse.isTemporaryStatus(status) ? TEMPORARY : null;
         };
     }
 }

@@ -344,10 +344,12 @@ class SesClientTest {
     @Test
     void givesARefusalNoCause() {
         transport.respondWith(400, Map.of("x-amzn-ErrorType", "MessageRejected"), "{}")
-                .respondWith(403, Map.of("x-amzn-ErrorType", "AccessDeniedException"), "{}");
+                .respondWith(403, Map.of("x-amzn-ErrorType", "AccessDeniedException"), "{}")
+                // "Too many instances of the specified resource type": waiting does not help.
+                .respondWith(400, Map.of("x-amzn-ErrorType", "LimitExceededException"), "{}");
         SesClient client = client();
 
-        for (int request = 0; request < 2; request++) {
+        for (int request = 0; request < 3; request++) {
             EmailException failure = assertThrows(EmailException.class,
                     () -> client.sendEmail(transport, message(), null, 10_000, 10_000, SEND_TIME));
 

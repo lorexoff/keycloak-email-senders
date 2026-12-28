@@ -320,6 +320,10 @@ configures the server.
 - **Data residency.** The API has one global address. Where the sent copies are stored depends on the
   [data region](https://knowledge.workspace.google.com/admin/compliance/choose-a-geographic-location-for-your-data) of
   the sending user and on the Workspace edition.
+- **Temporary failures are marked.** HTTP 429 (a daily sending limit included), 5xx, a rate limit reported as 403,
+  network errors and a busy token or signing endpoint give an `EmailException` with an `IOException` cause. A used up
+  project quota (`dailyLimitExceeded`) does not. After a 5xx or a network error on the send, another attempt can
+  deliver the email twice.
 - **One attempt per email.** The Gmail API has no idempotency key, so the provider never sends a message again, also
   after a temporary error. If `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client
   can repeat a request and deliver the email twice; the provider logs a warning at startup.

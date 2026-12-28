@@ -125,7 +125,8 @@ public final class ContainerCredentialsProvider implements AwsCredentialsProvide
             // and an endpoint that is not the one we think it is could echo the authorization token
             // straight back into the server log.
             throw new AwsCredentialsException("Container credential endpoint " + endpoint.getHost()
-                    + " returned HTTP " + response.status());
+                    + " returned HTTP " + response.status(),
+                    TransportResponse.isTemporaryStatus(response.status()) ? response.statusCause() : null);
         }
         return parse(response, endpoint.getHost());
     }

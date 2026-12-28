@@ -76,8 +76,26 @@ record GraphErrorResponse(int status, String code, String message, String reques
         return description.toString();
     }
 
-    /** What the usual refusals mean here: Microsoft's texts name neither the setting nor the permission. */
+    /**
+     * Whether the same message may be accepted later: throttled or failing, and not for a reason that someone
+     * has to fix first. Microsoft documents no error code of its own for a used up daily sending limit.
+     *
+     * @see <a href="https://learn.microsoft.com/en-us/graph/throttling">Microsoft Graph throttling</a>
+     */
+    boolean isTemporary() {
+        return fix() == null && TransportResponse.isTemporaryStatus(status);
+    }
+
     private String advice() {
+        if (isTemporary()) {
+            return status == 429 ? "temporary: the mailbox or the application exceeded a sending or request limit"
+                    : "temporary: the failure is on the side of Microsoft 365";
+        }
+        return fix();
+    }
+
+    /** What the usual refusals mean here: Microsoft's texts name neither the setting nor the permission. */
+    private String fix() {
         if ("ErrorSendAsDenied".equals(code)) {
             return "the sending mailbox may not send as the realm's From address: use an address of the sending"
                     + " mailbox as From, or allow the mailbox to send as that address";
@@ -89,9 +107,6 @@ record GraphErrorResponse(int status, String code, String message, String reques
         if (status == 404 || (code != null && NO_CLOUD_MAILBOX.contains(code))) {
             return "the sender must be a mailbox hosted in Exchange Online";
         }
-        if (status == 429) {
-            return "temporary: the mailbox or the application exceeded a sending or request limit";
-        }
-        return status >= 500 ? "temporary: the failure is on the side of Microsoft 365" : null;
+        return null;
     }
 }

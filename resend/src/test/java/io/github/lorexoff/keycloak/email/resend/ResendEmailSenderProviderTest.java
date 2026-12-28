@@ -39,11 +39,38 @@ import java.util.UUID;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ResendEmailSenderProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | rate_limit_exceeded | true",
+            "429 | daily_quota_exceeded | false",
+            "429 | monthly_quota_exceeded | false",
+            "500 | application_error | true",
+            "503 | service_unavailable | true",
+            "403 | validation_error | false",
+            "422 | missing_required_field | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, String name, boolean temporary) throws Exception {
+        transport.respondWith(status, "{\"name\":\"" + name + "\",\"message\":\"Cannot send to " + RECIPIENT + "\"}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> sender.send(realm, RECIPIENT, "S", "plain", null)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String API_KEY = "re_test_not_a_real_key";
     private static final String RECIPIENT = "user@example.com";

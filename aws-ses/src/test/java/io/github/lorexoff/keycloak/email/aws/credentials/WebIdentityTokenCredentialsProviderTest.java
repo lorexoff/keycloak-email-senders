@@ -29,9 +29,12 @@ import io.github.lorexoff.keycloak.email.core.TransportRequest;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -44,6 +47,31 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
  * ({@code InvalidIdentityToken}, {@code SignatureDoesNotMatch}) name none of their real causes.
  */
 class WebIdentityTokenCredentialsProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, boolean temporary) throws Exception {
+        FakeTransport transport = new FakeTransport().respondWith(status, "<ErrorResponse/>");
+        AwsCredentialsProvider provider = new WebIdentityTokenCredentialsProvider(configured());
+
+        Throwable cause = assertThrows(AwsCredentialsException.class,
+                () -> provider.resolve(transport)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String TOKEN_FILE_VARIABLE = "AWS_WEB_IDENTITY_TOKEN_FILE";
     private static final String ROLE_ARN_VARIABLE = "AWS_ROLE_ARN";

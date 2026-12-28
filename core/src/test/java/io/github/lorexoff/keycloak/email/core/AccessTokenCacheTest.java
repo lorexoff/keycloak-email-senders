@@ -256,6 +256,8 @@ class AccessTokenCacheTest {
         EmailException thrown = assertThrows(EmailException.class, () -> cache.get(null, new Timeouts(1, 1)));
 
         assertThat(thrown.getMessage(), containsString("Timed out waiting for the access token"));
+        // The email was not sent: it can be sent later.
+        assertThat(thrown.getCause(), is(instanceOf(java.io.IOException.class)));
         assertThat(thrown.getMessage(), not(containsString("token-1")));
         source.release.countDown();
     }

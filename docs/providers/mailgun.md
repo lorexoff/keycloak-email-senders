@@ -94,6 +94,9 @@ everything in the account, for every domain.
 - **Region.** The `region` must be the domain's. Mailgun states that message data stays in its region, and that
   some account data, including API keys except AU ones, is replicated globally. AU is available by contract only.
 - **Size.** Mailgun's maximum message size is 25 MB.
+- **Temporary failures are marked.** HTTP 420, 429, 5xx and network errors give an `EmailException` with an
+  `IOException` cause, so that a caller can decide to send again; after a 5xx or a network error that email can arrive
+  twice.
 - **One attempt per email.** Mailgun documents no idempotency key, and rate limits (HTTP 420 and 429) and server errors
   are reported as temporary. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and

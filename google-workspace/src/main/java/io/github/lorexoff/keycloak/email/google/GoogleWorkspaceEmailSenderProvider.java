@@ -72,10 +72,10 @@ public class GoogleWorkspaceEmailSenderProvider extends ApiEmailSenderProvider {
         JsonNode body = response.json();
         if (!response.isSuccessful() || body.path("error").isObject()) {
             GoogleApiError error = GoogleApiError.parse(response);
-            throw new EmailException(error.describe(GoogleWorkspaceConfig.SERVICE_NAME + " rejected the message")
+            throw response.failure(error.describe(GoogleWorkspaceConfig.SERVICE_NAME + " rejected the message")
                     + ("domainPolicy".equals(error.reason()) ? " [the Workspace administrator does not let this service"
                             + " account use Gmail: check the domain-wide delegation and the API controls in the Admin"
-                            + " console, and that Gmail is on for the sender]" : ""));
+                            + " console, and that Gmail is on for the sender]" : ""), error.isTemporary());
         }
         // An accepted message without an id is still an accepted message: failing would make the user ask for another.
         String id = body.path("id").asText("");
