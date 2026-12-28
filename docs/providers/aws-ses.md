@@ -192,6 +192,9 @@ the v2 `SendEmail` operation. Keep `ses:SendRawEmail` only if you want to be abl
 - **Bounded I/O.** Connect and read timeouts are always finite, and response bodies are capped at 1 MiB.
 - **Private by default in logs.** Recipient addresses are redacted from SES error messages before they reach
   the server log.
+- **Temporary failures are marked.** A throttled request, a server error (HTTP 5xx) and a network error give an
+  `EmailException` with an `IOException` cause; a refusal does not. The caller decides whether to try again. After a
+  5xx or a network error, SES may already have accepted the message, so another attempt can, rarely, deliver it twice.
 - **One attempt per email.** The SES API has no idempotency token. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and
   deliver the email twice; the provider logs a warning at startup.

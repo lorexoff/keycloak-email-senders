@@ -42,6 +42,7 @@ import org.junit.jupiter.api.Test;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -260,6 +261,21 @@ class SesClientTest {
     }
 
     /**
+     * SES answered 2xx, so it has the email: an {@code IOException} cause would ask the caller to send it
+     * a second time.
+     */
+    @Test
+    void givesAnAcceptedMessageWithAnUnreadableResponseNoCause() {
+        transport.respondWith(200, "<html>not JSON</html>");
+
+        EmailException failure = assertThrows(EmailException.class,
+                () -> client().sendEmail(transport, message(), null, 10_000, 10_000, SEND_TIME));
+
+        assertThat(failure.getCause(), is(nullValue()));
+        assertThat(failure.getMessage(), is("Amazon SES accepted the message but its response cannot be read"));
+    }
+
+    /**
      * What an administrator sees when SES refuses the message. It must carry the AWS error name and
      * the AWS request id — the only handle AWS support can follow — and it must not carry the
      * signing secret, the Authorization header or the session token, because this string reaches the
@@ -299,6 +315,44 @@ class SesClientTest {
         assertThat(failure.getMessage(), containsString("email.eu-central-1.amazonaws.com"));
         assertThat(failure.getMessage(), containsString("Connection reset"));
         assertThat(transport.requestCount(), is(1));
+    }
+
+    /**
+     * An {@code EmailException} caused by an {@code IOException} is how a caller tells a temporary
+     * failure, worth another attempt, from a refusal that would only be refused again.
+     */
+    @Test
+    void marksThrottlingAndServerErrorsAsTemporaryWithoutRetrying() {
+        transport.respondWith(429, Map.of("x-amzn-ErrorType", "TooManyRequestsException"), "{}")
+                .respondWith(503, "{\"message\":\"Service unavailable for user@example.com\"}")
+                .respondWith(400, Map.of("x-amzn-ErrorType", "ThrottlingException"), "{}");
+        SesClient client = client();
+
+        for (int status : new int[] {429, 503, 400}) {
+            EmailException failure = assertThrows(EmailException.class,
+                    () -> client.sendEmail(transport, message(), null, 10_000, 10_000, SEND_TIME));
+
+            assertThat(failure.getMessage(), containsString("HTTP " + status));
+            assertThat(failure.getCause(), is(instanceOf(IOException.class)));
+            // The status and nothing else: AWS text can name the recipient, and causes are logged.
+            assertThat(failure.getCause().getMessage(), is("HTTP " + status));
+            assertThat(failure.getCause().getCause(), is(nullValue()));
+        }
+        assertThat(transport.requestCount(), is(3));
+    }
+
+    @Test
+    void givesARefusalNoCause() {
+        transport.respondWith(400, Map.of("x-amzn-ErrorType", "MessageRejected"), "{}")
+                .respondWith(403, Map.of("x-amzn-ErrorType", "AccessDeniedException"), "{}");
+        SesClient client = client();
+
+        for (int request = 0; request < 2; request++) {
+            EmailException failure = assertThrows(EmailException.class,
+                    () -> client.sendEmail(transport, message(), null, 10_000, 10_000, SEND_TIME));
+
+            assertThat(failure.getCause(), is(nullValue()));
+        }
     }
 
     /**

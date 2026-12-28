@@ -84,7 +84,7 @@ record SesErrorResponse(int status, String errorCode, String message, String req
     /**
      * Whether SES is asking for the send to slow down rather than refusing it.
      * <p>
-     * Nothing retries on it — see {@code HttpTransport.send} for why — but the distinction is
+     * The provider does not retry on it — see {@code HttpTransport.send} for why — but the distinction is
      * what tells an administrator staring at a failed invitation whether to fix a configuration or
      * to ask AWS for a higher sending rate.
      */
@@ -93,6 +93,15 @@ record SesErrorResponse(int status, String errorCode, String message, String req
                 || "TooManyRequestsException".equals(errorCode)
                 || "ThrottlingException".equals(errorCode)
                 || "LimitExceededException".equals(errorCode);
+    }
+
+    /**
+     * Whether the same send may succeed later: throttling or a server error. The provider still makes one
+     * attempt; its caller decides about another. After a 5xx, SES may have accepted the message before it
+     * failed, so another attempt can, rarely, deliver the email twice.
+     */
+    boolean isTemporary() {
+        return isThrottling() || status >= 500;
     }
 
     /** Admin-facing summary. Carries no credential material: AWS error text never contains any. */

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `aws-ses`: the `EmailException` for a throttled request or a server error (HTTP 5xx) has an `IOException` cause, as
+  the one for a network error does, so that a caller can tell a temporary failure from a refusal.
+
 ## [1.1.0] - 2026-12-23
 
 ### Security
