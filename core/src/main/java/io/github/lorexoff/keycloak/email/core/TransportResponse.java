@@ -22,6 +22,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.keycloak.email.EmailException;
 import org.keycloak.util.JsonSerialization;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -74,6 +75,26 @@ public record TransportResponse(int status, Map<String, String> headers, byte[] 
 
     public boolean isSuccessful() {
         return status >= 200 && status < 300;
+    }
+
+    /** Whether a status says "not now" rather than "no": 429 Too Many Requests, or a server error. */
+    public static boolean isTemporaryStatus(int status) {
+        return status == 429 || status >= 500;
+    }
+
+    /**
+     * The exception for this response. A caller tells a failure that is worth another attempt by an
+     * {@link IOException} in the chain of causes; a refusal, and an email that was already accepted, have none.
+     *
+     * @param temporary whether the same request can succeed later, as the service documents it
+     */
+    public EmailException failure(String message, boolean temporary) {
+        return temporary ? new EmailException(message, statusCause()) : new EmailException(message);
+    }
+
+    /** The cause that marks a failure as temporary. The status only: the service's text can name a recipient. */
+    public IOException statusCause() {
+        return new IOException("HTTP " + status);
     }
 
     /** Case-insensitive header lookup, as HTTP requires. */

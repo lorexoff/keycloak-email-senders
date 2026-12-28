@@ -28,6 +28,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
@@ -227,6 +228,19 @@ class ProfileCredentialsProviderTest {
         assertThat(credentials.accessKeyId(), is("AKIAFROMCREDENTIALS"));
         assertThat(credentials.secretAccessKey(), is("credentials-secret"));
         assertThat(credentials.sessionToken(), is("token-only-in-config"));
+    }
+
+    /** A file that the operator has to fix. A directory stands in for one that may not be read. */
+    @Test
+    void givesAProfileFileThatCannotBeReadNoCause() {
+        TestEnvironment environment = environment().with("AWS_SHARED_CREDENTIALS_FILE", home.toString());
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new ProfileCredentialsProvider(environment).resolve(transport));
+
+        assertThat(failure.getMessage(),
+                is("The AWS profile file " + home + " exists but cannot be read (IOException)"));
+        assertThat(failure.getCause(), is(nullValue()));
     }
 
     private TestEnvironment environment() {

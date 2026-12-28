@@ -117,6 +117,8 @@ it manages the whole account and cannot send.
   display name, can be up to 255 characters and the subject up to 2,000
   ([guide](https://postmarkapp.com/developer/user-guide/send-email-with-api/send-a-single-email)). The provider does not
   check these: Postmark refuses what is too long.
+- **Temporary failures are marked.** HTTP 429, 5xx and network errors give an `EmailException` with an `IOException`
+  cause, so that a caller can decide to send again; after a 5xx or a network error that email can arrive twice.
 - **One attempt per email.** The API documents no idempotency key. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and
   deliver the email twice; the provider logs a warning at startup.

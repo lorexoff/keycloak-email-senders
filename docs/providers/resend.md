@@ -95,6 +95,9 @@ includes convincing password reset messages, but it cannot read sent email, cont
 
 ## Limits and behaviour to know
 
+- **Temporary failures are marked.** HTTP 429 (except a used up daily or monthly quota), 5xx and network errors give
+  an `EmailException` with an `IOException` cause. The `Idempotency-Key` is new for each send, so it does not protect a
+  caller that sends again: after a 5xx or a network error that email can arrive twice.
 - **One attempt per email.** The provider never sends a message again. Each request carries a new
   [`Idempotency-Key`](https://resend.com/docs/dashboard/emails/idempotency-keys), so a request that Keycloak's HTTP
   client repeats (`max-retries`) does not become a second email.

@@ -53,7 +53,8 @@ service.
    the class in `META-INF/services/org.keycloak.email.EmailSenderProviderFactory`.
 4. **Provider.** Extend `ApiEmailSenderProvider` with `deliver`: build one request with `TransportRequest.postJson` (or
    the constructor, for another format), send it with `HttpTransport.send`, and turn a refusal into an
-   `EmailException`. Every text that came from the service goes through `ServiceText.safe`. Return the message or request
+   `EmailException` with `TransportResponse.failure`, saying whether it is temporary (see the design rules). Every text
+   that came from the service goes through `ServiceText.safe`. Return the message or request
    id. Override `validate`, calling `super`, only for a check that the service adds.
 5. **OAuth 2.0.** Implement `AccessTokenSource` with `AccessToken.request`, and `ProjectedTokenFile` for a platform
    identity. Override `maxRequests` when one token takes several requests. On a 401, call `AccessTokenCache.invalidate`
@@ -79,6 +80,11 @@ service.
 - **`validate` makes static checks only.** It runs while an administrator saves the realm: no network calls.
 - **Failures are `EmailException`s** with a message an administrator can act on. Redact email addresses, and never
   include a credential or a token. Do not log recipients.
+- **A temporary failure has an `IOException` somewhere in its chain of causes**, not necessarily as the direct cause:
+  the same request can succeed later, as the service documents it. A refusal, a configuration or programming error and
+  an email that the service already accepted have none anywhere, because a caller sends again what has one. Drop the
+  cause of a local `IOException` that trying again does not cure (Jackson's exceptions are such). For an answer of a
+  service, build the exception with `TransportResponse.failure`, so that its text never gets into the cause.
 - **Never resend a message whose request may have reached the service.** Without an idempotency key, a retry is a
   second email in someone's inbox.
 - **All I/O is bounded**: finite connect and read timeouts, capped response bodies, no redirects. The send runs inside

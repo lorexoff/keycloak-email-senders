@@ -19,8 +19,10 @@ package io.github.lorexoff.keycloak.email.google;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -75,7 +77,9 @@ final class KeyFileSigner implements AssertionSigner {
             signature.update(content.getBytes(StandardCharsets.US_ASCII));
             return content + "." + encode(signature.sign());
         } catch (IOException | GeneralSecurityException e) {
-            throw new EmailException("Could not sign with the private key in " + path, e);
+            // Without the cause, which can be an IOException that quotes the claims: trying again fails again.
+            throw new EmailException("Could not sign with the private key in " + path + " ("
+                    + e.getClass().getSimpleName() + ")");
         }
     }
 
@@ -89,7 +93,10 @@ final class KeyFileSigner implements AssertionSigner {
         try (InputStream in = Files.newInputStream(Path.of(path))) {
             content = in.readNBytes(MAX_BYTES + 1);
         } catch (IOException | InvalidPathException e) {
-            throw new EmailException(location() + "cannot be read", e);
+            // A configuration error, so without the cause: the message says what there is to fix.
+            String reason = e instanceof NoSuchFileException ? "there is no such file"
+                    : e instanceof AccessDeniedException ? "permission is denied" : e.getClass().getSimpleName();
+            throw new EmailException(location() + "cannot be read: " + reason);
         }
         if (content.length > MAX_BYTES) {
             throw new EmailException(location() + "is larger than " + MAX_BYTES + " bytes, so it is not a key file");

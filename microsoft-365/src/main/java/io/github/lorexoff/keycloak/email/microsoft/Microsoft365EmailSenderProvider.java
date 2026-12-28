@@ -79,7 +79,8 @@ public final class Microsoft365EmailSenderProvider extends ApiEmailSenderProvide
             config.tokens().invalidate(token);
         }
         if (!response.isSuccessful()) {
-            throw new EmailException(GraphErrorResponse.parse(response).describe());
+            GraphErrorResponse error = GraphErrorResponse.parse(response);
+            throw response.failure(error.describe(), error.isTemporary());
         }
         // Exchange Online has the email by now: failing without the id would make the user ask for a second one.
         String requestId = response.header("request-id");

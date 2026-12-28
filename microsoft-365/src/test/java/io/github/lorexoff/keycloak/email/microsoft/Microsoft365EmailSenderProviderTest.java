@@ -40,18 +40,52 @@ import org.keycloak.email.EmailException;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.arrayContaining;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class Microsoft365EmailSenderProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | ApplicationThrottled | true",
+            "500 | InternalServerError | true",
+            "503 | serviceNotAvailable | true",
+            "400 | ErrorInvalidRequest | false",
+            "401 | InvalidAuthenticationToken | false",
+            "403 | ErrorAccessDenied | false",
+            "404 | ErrorItemNotFound | false",
+            // Graph's status for a mailbox that is out of storage, and one that asks to slow down.
+            "507 | ErrorQuotaExceeded | false",
+            "509 | ErrorTooMuchBandwidth | true",
+            "429 | ErrorSendAsDenied | false",
+            "503 | MailboxNotEnabledForRESTAPI | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, String code, boolean temporary) throws Exception {
+        issueToken("fake.token.1").respondWith(status,
+                "{\"error\":{\"code\":\"" + code + "\",\"message\":\"Refused\"}}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                this::send).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String RECIPIENT = "user@example.com";
     private static final String FAKE_SECRET = "fake-client-secret";

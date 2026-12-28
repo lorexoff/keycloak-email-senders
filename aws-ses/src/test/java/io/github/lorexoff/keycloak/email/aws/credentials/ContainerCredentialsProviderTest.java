@@ -16,6 +16,7 @@
 
 package io.github.lorexoff.keycloak.email.aws.credentials;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -29,10 +30,12 @@ import io.github.lorexoff.keycloak.email.core.StackTraces;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -41,6 +44,30 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ContainerCredentialsProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, boolean temporary) throws Exception {
+        transport.respondWith(status, "{\"message\":\"Refused\"}");
+
+        Throwable cause = assertThrows(AwsCredentialsException.class,
+                this::resolveWithRelativeUri).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String RELATIVE_URI_VARIABLE = "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI";
     private static final String FULL_URI_VARIABLE = "AWS_CONTAINER_CREDENTIALS_FULL_URI";
@@ -208,6 +235,17 @@ class ContainerCredentialsProviderTest {
         assertAll(
                 () -> assertRefusesToken(TOKEN_VARIABLE, token),
                 () -> assertRefusesToken(TOKEN_FILE_VARIABLE, tokenFile.toString()));
+    }
+
+    /** The platform rewrites the token file, so it can be missing for a moment. */
+    @Test
+    void marksATokenFileThatCannotBeReadAsTemporary() {
+        TestEnvironment environment = withRelativeUri().with(TOKEN_FILE_VARIABLE, "/nonexistent/token");
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new ContainerCredentialsProvider(environment).resolve(transport));
+
+        assertThat(failure.getCause(), is(instanceOf(IOException.class)));
     }
 
     private static void assertRefusesToken(String variable, String value) {

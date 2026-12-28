@@ -21,6 +21,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import io.github.lorexoff.keycloak.email.core.AccessToken;
@@ -51,13 +52,114 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /** The way to a Gmail access token, for each kind of authentication, with the exact requests it takes. */
 class GoogleAuthenticationTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksATokenEndpointThatIsBusyAsTemporary(int status, boolean temporary) throws Exception {
+        Path file = new TestKey().write(directory.resolve("key.json"));
+        transport.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(keyFileOptions(file))).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusyPlatformTokenExchangeAsTemporary(int status, boolean temporary) throws Exception {
+        transport.respondWith(status, "{}");
+        Map<String, String> options = federationOptions();
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(options)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusyMetadataServerAsTemporary(int status, boolean temporary) throws Exception {
+        metadata.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(metadataOptions())).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | true",
+            "500 | true",
+            "503 | true",
+            "400 | false",
+            "401 | false",
+            "403 | false"})
+    void marksABusySigningApiAsTemporary(int status, boolean temporary) throws Exception {
+        metadata.respondWith(200, token(CALLER_TOKEN));
+        transport.respondWith(status, "{}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> fetch(metadataOptions())).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String SIGNED_JWT = "fake.signed.jwt";
     private static final String PLATFORM_TOKEN = "fake.platform.jwt";
@@ -240,7 +342,9 @@ class GoogleAuthenticationTest {
         Path file = directory.resolve("key.json");
         String location = "key-file points at " + file + ", which ";
 
-        assertBrokenKeyFile(file, location + "cannot be read", secret);
+        assertBrokenKeyFile(file, location + "cannot be read: there is no such file", secret);
+        // Configuration: trying again reads the same nothing.
+        assertThat(assertThrows(EmailException.class, () -> fetch(keyFileOptions(file))).getCause(), is(nullValue()));
 
         Files.writeString(file, key.privateKeyBase64());
         assertBrokenKeyFile(file, location + "is not JSON", secret);
@@ -264,6 +368,57 @@ class GoogleAuthenticationTest {
         Path file = directory.resolve("key.json");
 
         assertBrokenKeyFile(key, file, field, "", "key-file points at " + file + ", which has no " + field);
+    }
+
+    @Test
+    void givesClaimsThatCannotBeSerialisedNoCause() throws Exception {
+        Path file = new TestKey().write(directory.resolve("key.json"));
+        metadata.respondWith(200, token(CALLER_TOKEN));
+        Map<String, Object> claims = Map.of("claim", new Unserialisable());
+
+        for (AssertionSigner signer : List.of(new KeyFileSigner(file.toString()),
+                new IamCredentialsSigner(SERVICE_ACCOUNT, CallerTokens.metadata(metadata)))) {
+            EmailException failure = assertThrows(EmailException.class,
+                    () -> signer.sign(claims, transport, TIMEOUTS));
+
+            assertThat(failure.getMessage(), allOf(endsWith("(JsonMappingException)"), not(containsString("secret"))));
+            assertThat(failure.getCause(), is(nullValue()));
+        }
+    }
+
+    @Test
+    void marksATokenExchangeThatGotNoAnswerAsTemporary() throws Exception {
+        transport.failWith(new IOException("Read timed out"));
+        Map<String, String> options = federationOptions();
+
+        EmailException failure = assertThrows(EmailException.class, () -> fetch(options));
+
+        boolean temporary = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            temporary |= cause instanceof IOException;
+        }
+        assertThat(temporary, is(true));
+    }
+
+    @Test
+    void marksTemporarilyUnavailableAsTemporary() throws Exception {
+        transport.respondWith(400, "{\"error\":\"temporarily_unavailable\"}");
+        Map<String, String> options = federationOptions();
+
+        EmailException failure = assertThrows(EmailException.class, () -> fetch(options));
+
+        assertThat(failure.getMessage(), endsWith("[temporary: try again later]"));
+        boolean temporary = false;
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            temporary |= cause instanceof IOException;
+        }
+        assertThat(temporary, is(true));
+    }
+
+    public static final class Unserialisable {
+        public String getValue() {
+            throw new IllegalStateException("secret content");
+        }
     }
 
     private void assertBrokenKeyFile(TestKey key, Path file, String field, String value, String expected)

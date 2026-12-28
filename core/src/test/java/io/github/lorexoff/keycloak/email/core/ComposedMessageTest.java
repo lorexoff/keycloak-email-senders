@@ -133,7 +133,9 @@ class ComposedMessageTest {
         EmailException failure = assertThrows(EmailException.class,
                 () -> ComposedMessage.compose(SERVICE_NAME, config, RECIPIENT, "Reset your password", null, null));
 
-        assertThat(failure.getMessage(), is("Failed to compose the email message"));
+        assertThat(failure.getMessage(), is("Failed to compose the email message (IOException)"));
+        // Composing it again would fail again.
+        assertThat(failure.getCause(), is(nullValue()));
     }
 
     /**

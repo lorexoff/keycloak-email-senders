@@ -27,7 +27,9 @@ import org.keycloak.email.EmailException;
 import org.junit.jupiter.api.Test;
 
 import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.sameInstance;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -94,6 +96,23 @@ class TransportMessagesTest {
                 TransportRequest.get(URI.create("http://localhost:8080/x"), Map.of(), 1, 1)));
         assertThat(thrown.getMessage(), is("Could not reach Example Mail at localhost:8080: Connection refused"));
         assertThat("no request is repeated", transport.requestCount(), is(2));
+    }
+
+    /** A programming error: Jackson's exception is an IOException, and its text can quote the content. */
+    @Test
+    void givesARequestThatCannotBeSerialisedNoCause() {
+        EmailException failure = assertThrows(EmailException.class,
+                () -> TransportRequest.postJson(ENDPOINT, Map.of(), Map.of("claims", new Unserialisable()), TIMEOUTS));
+
+        assertThat(failure.getMessage(),
+                is("Failed to serialise the request to api.example.com (JsonMappingException)"));
+        assertThat(failure.getCause(), is(nullValue()));
+    }
+
+    public static final class Unserialisable {
+        public String getValue() {
+            throw new IllegalStateException("secret content");
+        }
     }
 
     private static TransportResponse response(String body) {

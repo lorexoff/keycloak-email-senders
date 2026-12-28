@@ -29,11 +29,14 @@ import io.github.lorexoff.keycloak.email.core.StackTraces;
 import io.github.lorexoff.keycloak.email.core.TransportRequest;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasEntry;
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
@@ -95,6 +98,38 @@ class InstanceMetadataCredentialsProviderTest {
                 () -> new InstanceMetadataCredentialsProvider(TestEnvironment.empty()).resolve(transport));
 
         assertThat(failure.getMessage(), containsString("without an Expiration"));
+    }
+
+    /** Any of the three requests can be refused because the service is busy. */
+    @ParameterizedTest
+    @CsvSource({"0, 429", "0, 503", "1, 429", "1, 503", "2, 429", "2, 500"})
+    void marksABusyMetadataServiceAsTemporary(int accepted, int status) {
+        String[] answers = {METADATA_TOKEN, ROLE};
+        for (int i = 0; i < accepted; i++) {
+            transport.respondWith(200, answers[i]);
+        }
+        transport.respondWith(status, "");
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new InstanceMetadataCredentialsProvider(TestEnvironment.empty()).resolve(transport));
+
+        assertThat(failure.getCause(), is(instanceOf(IOException.class)));
+        assertThat(failure.getCause().getMessage(), is("HTTP " + status));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"1, 403", "2, 403", "2, 404"})
+    void givesARefusedRequestNoCause(int accepted, int status) {
+        String[] answers = {METADATA_TOKEN, ROLE};
+        for (int i = 0; i < accepted; i++) {
+            transport.respondWith(200, answers[i]);
+        }
+        transport.respondWith(status, "");
+
+        AwsCredentialsException failure = assertThrows(AwsCredentialsException.class,
+                () -> new InstanceMetadataCredentialsProvider(TestEnvironment.empty()).resolve(transport));
+
+        assertThat(failure.getCause(), is(nullValue()));
     }
 
     private static final String TOKEN_URL = "http://169.254.169.254/latest/api/token";

@@ -28,6 +28,7 @@ import java.nio.file.Paths;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import java.util.Set;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -81,6 +82,13 @@ public final class WebIdentityTokenCredentialsProvider implements AwsCredentials
      * provider without correlating anything.
      */
     private static final String DEFAULT_SESSION_NAME = "keycloak-email-aws-ses";
+
+    /**
+     * Errors that STS answers with 400 although the same request can succeed later:
+     * https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRoleWithWebIdentity.html
+     */
+    private static final Set<String> RETRYABLE_ERRORS =
+            Set.of("IDPCommunicationError", "Throttling", "ThrottlingException");
 
     private static final String GLOBAL_STS_ENDPOINT = "https://sts.amazonaws.com/";
     private static final String STS_API_VERSION = "2011-06-15";
@@ -153,7 +161,11 @@ public final class WebIdentityTokenCredentialsProvider implements AwsCredentials
             throw new AwsCredentialsException("STS AssumeRoleWithWebIdentity call to " + endpoint + " failed", e);
         }
         if (!response.isSuccessful()) {
-            throw new AwsCredentialsException(failureMessage(roleArn, response));
+            String code = errorCode(response.body());
+            boolean temporary = TransportResponse.isTemporaryStatus(response.status())
+                    || code != null && RETRYABLE_ERRORS.contains(code);
+            throw new AwsCredentialsException(failureMessage(roleArn, response),
+                    temporary ? response.statusCause() : null);
         }
         return credentials(parse(response.body()));
     }
@@ -175,6 +187,7 @@ public final class WebIdentityTokenCredentialsProvider implements AwsCredentials
             // with an opaque InvalidIdentityToken if that newline is sent along.
             token = Files.readString(Paths.get(tokenFile)).trim();
         } catch (IOException | InvalidPathException e) {
+            // With the cause, so temporary: the platform rewrites the file, which can be missing for a moment.
             throw new AwsCredentialsException(TOKEN_FILE_VARIABLE + " points at " + tokenFile
                     + ", which cannot be read", e);
         }

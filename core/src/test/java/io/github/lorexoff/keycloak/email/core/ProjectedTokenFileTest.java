@@ -16,6 +16,7 @@
 
 package io.github.lorexoff.keycloak.email.core;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -26,8 +27,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class ProjectedTokenFileTest {
@@ -70,6 +73,16 @@ class ProjectedTokenFileTest {
         assertThat(failure(large.toString()), containsString("is larger than 65536 bytes"));
         assertThat(failure(binary.toString()), containsString("not printable ASCII"));
         assertThat(failure(binary.toString()), not(containsString("secret")));
+    }
+
+    /** The platform rewrites the file, so it can be missing for a moment. */
+    @Test
+    void marksAFileThatCannotBeReadAsTemporary() {
+        String missing = directory.resolve("missing").toString();
+
+        EmailException failure = assertThrows(EmailException.class, () -> ProjectedTokenFile.read(SETTING, missing));
+
+        assertThat(failure.getCause(), is(instanceOf(IOException.class)));
     }
 
     private static String failure(String path) {

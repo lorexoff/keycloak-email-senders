@@ -91,11 +91,7 @@ final class SesClient {
         if (!response.isSuccessful()) {
             SesErrorResponse error = SesErrorResponse.parse(response);
             logger.warnf("Amazon SES refused an email: %s", error.describeForLog());
-            // An IOException cause marks a temporary failure, as for a network error. It carries the status
-            // only: AWS text can name a recipient, and causes are logged.
-            throw error.isTemporary()
-                    ? new EmailException(error.describe(), new IOException("HTTP " + error.status()))
-                    : new EmailException(error.describe());
+            throw response.failure(error.describe(), error.isTemporary());
         }
         return messageId(response);
     }

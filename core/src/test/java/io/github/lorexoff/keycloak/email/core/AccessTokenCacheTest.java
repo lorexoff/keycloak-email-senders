@@ -16,6 +16,7 @@
 
 package io.github.lorexoff.keycloak.email.core;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -44,6 +45,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class AccessTokenCacheTest {
@@ -54,6 +56,30 @@ class AccessTokenCacheTest {
     private final MutableClock clock = new MutableClock();
     private final AtomicInteger fetches = new AtomicInteger();
     private final ExecutorService threads = Executors.newCachedThreadPool();
+
+    /** A send that waited for another one's request must be told as much as the one that made it. */
+    @Test
+    void tellsTheSendsThatWaitedThatAFailureWasTemporary() throws Exception {
+        BlockedSource source = new BlockedSource();
+        source.failure = new EmailException("busy", new IOException("HTTP 503"));
+        AccessTokenCache cache = new AccessTokenCache(source, clock);
+
+        Future<String> refreshing = threads.submit(() -> get(cache));
+        source.awaitStart();
+        Waiter waiting = new Waiter(cache);
+        waiting.awaitBlocked();
+        source.release.countDown();
+
+        for (Future<String> send : List.of(refreshing, waiting.result)) {
+            Throwable failure = assertThrows(ExecutionException.class, () -> send.get(10, TimeUnit.SECONDS)).getCause();
+            Throwable root = failure;
+            while (root.getCause() != null) {
+                root = root.getCause();
+            }
+            assertThat(root, is(instanceOf(IOException.class)));
+            assertThat(root.getMessage(), is("HTTP 503"));
+        }
+    }
 
     private Duration lifetime = Duration.ofHours(1);
 
@@ -256,6 +282,8 @@ class AccessTokenCacheTest {
         EmailException thrown = assertThrows(EmailException.class, () -> cache.get(null, new Timeouts(1, 1)));
 
         assertThat(thrown.getMessage(), containsString("Timed out waiting for the access token"));
+        // The email was not sent: it can be sent later.
+        assertThat(thrown.getCause(), is(instanceOf(java.io.IOException.class)));
         assertThat(thrown.getMessage(), not(containsString("token-1")));
         source.release.countDown();
     }

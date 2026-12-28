@@ -347,6 +347,9 @@ eDiscovery searches. So:
   [four requests at a time and 10,000 in ten minutes](https://learn.microsoft.com/en-us/graph/throttling-limits#outlook-service-limits)
   for each mailbox, and [4 MB](https://learn.microsoft.com/en-us/graph/use-the-api) for each request, about 3 MB of
   email.
+- **Temporary failures are marked.** HTTP 429 and 5xx, unless the refusal names something to fix, network errors and a
+  busy token endpoint give an `EmailException` with an `IOException` cause, so that a caller can decide to send again;
+  after a 5xx or a network error on the send that email can arrive twice.
 - **One attempt per email.** Microsoft documents no way to recognise a repeated message, so the provider never sends a
   message again, not even after a refused access token. If `spi-connections-http-client--default--max-retries` is set,
   Keycloak's shared HTTP client can repeat a request and deliver the email twice; the provider logs a warning at

@@ -34,7 +34,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 record GoogleApiError(int status, String reason, String message) {
 
     /** For the administrator only: nothing sends the message again. */
-    private static final String TEMPORARY = " [temporary: try again later]";
+    static final String TEMPORARY = " [temporary: try again later]";
 
     /** Gmail reports an exceeded rate as 403 as well as 429. */
     private static final Set<String> RATE_REASONS = Set.of("rateLimitExceeded", "userRateLimitExceeded");
@@ -50,11 +50,14 @@ record GoogleApiError(int status, String reason, String message) {
     String describe(String what) {
         return what + " (HTTP " + status + (reason.isBlank() ? "" : ", " + reason) + ")"
                 + (message.isBlank() ? "" : ": " + message)
-                + (RATE_REASONS.contains(reason) ? TEMPORARY : temporary(status));
+                + (isTemporary() ? TEMPORARY : "");
     }
 
-    /** The remark for a status that says "not now" rather than "no", or an empty string. */
-    static String temporary(int status) {
-        return status == 429 || status >= 500 ? TEMPORARY : "";
+    /**
+     * Whether the same request may succeed later. A used up quota of the project ({@code dailyLimitExceeded}, 403)
+     * is not: https://developers.google.com/workspace/gmail/api/guides/handle-errors
+     */
+    boolean isTemporary() {
+        return TransportResponse.isTemporaryStatus(status) || status == 403 && RATE_REASONS.contains(reason);
     }
 }

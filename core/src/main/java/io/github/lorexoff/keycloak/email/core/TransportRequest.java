@@ -67,7 +67,10 @@ public record TransportRequest(String method, URI uri, Map<String, String> heade
         try {
             return post(uri, headers, "application/json", JsonSerialization.writeValueAsBytes(payload), timeouts);
         } catch (IOException e) {
-            throw new EmailException("Failed to serialise the request to " + uri.getHost(), e);
+            // Without the cause: it is an IOException, which would mark the failure as temporary, and its
+            // text can quote the content of the email.
+            throw new EmailException("Failed to serialise the request to " + uri.getHost() + " ("
+                    + e.getClass().getSimpleName() + ")");
         }
     }
 

@@ -91,17 +91,19 @@ record SesErrorResponse(int status, String errorCode, String message, String req
     boolean isThrottling() {
         return status == 429
                 || "TooManyRequestsException".equals(errorCode)
-                || "ThrottlingException".equals(errorCode)
-                || "LimitExceededException".equals(errorCode);
+                || "ThrottlingException".equals(errorCode);
     }
 
     /**
      * Whether the same send may succeed later: throttling or a server error. The provider still makes one
      * attempt; its caller decides about another. After a 5xx, SES may have accepted the message before it
      * failed, so another attempt can, rarely, deliver the email twice.
+     * <p>
+     * {@code LimitExceededException} is neither: SES documents it as "too many instances of the specified
+     * resource type" (https://docs.aws.amazon.com/ses/latest/APIReference-V2/API_SendEmail.html).
      */
     boolean isTemporary() {
-        return isThrottling() || status >= 500;
+        return TransportResponse.isTemporaryStatus(status) || isThrottling();
     }
 
     /** Admin-facing summary. Carries no credential material: AWS error text never contains any. */

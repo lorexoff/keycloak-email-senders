@@ -97,6 +97,8 @@ domain: store it as a secret, and delete and replace it if it leaks.
 - **Size.** SendGrid limits a message to 30 MB.
 - **Non-ASCII.** SendGrid states that Unicode is not supported in the `from` field. Whether that includes the
   display name is not documented and was not tried with a real account.
+- **Temporary failures are marked.** HTTP 429, 5xx and network errors give an `EmailException` with an `IOException`
+  cause, so that a caller can decide to send again; after a 5xx or a network error that email can arrive twice.
 - **One attempt per email.** The API documents no idempotency key, and a 429 or 5xx is reported as temporary. The
   provider never sends a message again. If `spi-connections-http-client--default--max-retries` is set, Keycloak's shared
   HTTP client can repeat a request and deliver the email twice; the provider logs a warning at startup.

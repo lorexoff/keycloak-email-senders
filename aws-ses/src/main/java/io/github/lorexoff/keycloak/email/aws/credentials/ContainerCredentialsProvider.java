@@ -125,7 +125,8 @@ public final class ContainerCredentialsProvider implements AwsCredentialsProvide
             // and an endpoint that is not the one we think it is could echo the authorization token
             // straight back into the server log.
             throw new AwsCredentialsException("Container credential endpoint " + endpoint.getHost()
-                    + " returned HTTP " + response.status());
+                    + " returned HTTP " + response.status(),
+                    TransportResponse.isTemporaryStatus(response.status()) ? response.statusCause() : null);
         }
         return parse(response, endpoint.getHost());
     }
@@ -218,6 +219,7 @@ public final class ContainerCredentialsProvider implements AwsCredentialsProvide
         try {
             token = Files.readString(Paths.get(file), StandardCharsets.UTF_8);
         } catch (IOException | InvalidPathException e) {
+            // With the cause, so temporary: the platform rewrites the file, which can be missing for a moment.
             throw new AwsCredentialsException(AUTHORIZATION_TOKEN_FILE_VARIABLE + " (" + file + ") cannot be read", e);
         }
         return headerValue(token, AUTHORIZATION_TOKEN_FILE_VARIABLE + " (" + file + ")");

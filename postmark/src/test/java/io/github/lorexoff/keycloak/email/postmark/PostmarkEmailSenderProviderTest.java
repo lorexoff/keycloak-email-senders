@@ -40,11 +40,40 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.instanceOf;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class PostmarkEmailSenderProviderTest {
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "429 | 429 | true",
+            "500 | 101 | true",
+            "503 | 100 | true",
+            "422 | 300 | false",
+            "422 | 406 | false",
+            "401 | 10 | false",
+            "413 | 0 | false",
+            "200 | 406 | false",
+            "500 | 406 | false"})
+    void onlyATemporaryFailureHasAnIoExceptionAsItsCause(int status, int code, boolean temporary) throws Exception {
+        transport.respondWith(status, "{\"ErrorCode\":" + code + ",\"Message\":\"Refused\"}");
+
+        Throwable cause = assertThrows(EmailException.class,
+                () -> send(realm(), "plain", null)).getCause();
+
+        if (temporary) {
+            assertThat(cause, is(instanceOf(IOException.class)));
+            // The status and nothing else: the text of the service can name a recipient, and causes are logged.
+            assertThat(cause.getMessage(), is("HTTP " + status));
+            assertThat(cause.getCause(), is(nullValue()));
+        } else {
+            assertThat(cause, is(nullValue()));
+        }
+    }
 
     private static final String TOKEN = "fake-server-token-not-real";
     private static final String RECIPIENT = "user@example.com";
