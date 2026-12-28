@@ -261,6 +261,21 @@ class SesClientTest {
     }
 
     /**
+     * SES answered 2xx, so it has the email: an {@code IOException} cause would ask the caller to send it
+     * a second time.
+     */
+    @Test
+    void givesAnAcceptedMessageWithAnUnreadableResponseNoCause() {
+        transport.respondWith(200, "<html>not JSON</html>");
+
+        EmailException failure = assertThrows(EmailException.class,
+                () -> client().sendEmail(transport, message(), null, 10_000, 10_000, SEND_TIME));
+
+        assertThat(failure.getCause(), is(nullValue()));
+        assertThat(failure.getMessage(), is("Amazon SES accepted the message but its response cannot be read"));
+    }
+
+    /**
      * What an administrator sees when SES refuses the message. It must carry the AWS error name and
      * the AWS request id — the only handle AWS support can follow — and it must not carry the
      * signing secret, the Authorization header or the session token, because this string reaches the

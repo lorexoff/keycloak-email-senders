@@ -139,7 +139,8 @@ final class SesClient {
             }
             return messageId;
         } catch (IOException e) {
-            throw new EmailException("Could not read the Amazon SES response", e);
+            // Without the cause: an IOException would mark the failure as temporary, and SES has the email.
+            throw new EmailException("Amazon SES accepted the message but its response cannot be read");
         }
     }
 }
