@@ -202,7 +202,11 @@ grants the right action.
 - **One attempt per email.** The SES API has no idempotency token. The provider never sends a message again. If
   `spi-connections-http-client--default--max-retries` is set, Keycloak's shared HTTP client can repeat a request and
   deliver the email twice; the provider logs a warning at startup.
-- **Tests.** The integration test runs against a stub of the SES API; no AWS account is involved.
+- **Suppressed recipients.** SES accepts an email to an address on its suppression list and returns a message id, so
+  Keycloak reports no error for an email that never arrives.
+- **Tried with a real account.** On 2026-12-28, version 1.1.1 on Keycloak 26.8.4 delivered a password reset with IAM
+  access keys, with its link unchanged. IAM roles, configuration sets and From names with non-ASCII characters have not
+  been tried with a real account. The automated tests use a stub of the SES API.
 
 To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
 
