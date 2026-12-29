@@ -1,0 +1,37 @@
+name: It works for me
+description: Tell others that a service works with a real account
+title: "Works: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! This tells others what they can rely on. If something does not work, please use the bug report.
+        Please leave out email addresses, account ids and credentials.
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider id
+      options: [aws-ses, microsoft-365, google-workspace, sendgrid, mailgun, postmark, resend]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Extension and Keycloak versions
+      placeholder: 1.1.1 on Keycloak 26.8.4
+    validations:
+      required: true
+  - type: input
+    id: authentication
+    attributes:
+      label: How it authenticates
+      placeholder: API key, IAM role, workload identity federation, ...
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: For example a password reset or Test connection, and anything that surprised you or that the guide misses.
+    validations:
+      required: true

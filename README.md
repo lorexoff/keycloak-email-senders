@@ -27,15 +27,15 @@
 
 Each service is its own jar, `keycloak-email-sender-<id>-<version>.jar`. Install only the one you use.
 
-| Service | Provider id | Authentication | Stored secret | Regions | Guide |
-|---|---|---|---|---|---|
-| Amazon SES | `aws-ses` | AWS credential chain, such as an IAM role | None with an IAM role; access keys otherwise | `region`: the SES region of the verified identity | [Guide](docs/providers/aws-ses.md) |
-| Microsoft 365 | `microsoft-365` | Entra ID: workload identity federation or client secret | None with federation; the client secret otherwise | `cloud`: `global`, `us-gov`, `us-dod`, `china` | [Guide](docs/providers/microsoft-365.md) |
-| Google Workspace | `google-workspace` | Domain-wide delegation: platform identity or key file | None with a platform identity; the key file otherwise | No option: one global API address | [Guide](docs/providers/google-workspace.md) |
-| SendGrid | `sendgrid` | API key | API key | `region`: `global`, `eu` | [Guide](docs/providers/sendgrid.md) |
-| Mailgun | `mailgun` | API key | API key | `region`: `us`, `eu`, `au` | [Guide](docs/providers/mailgun.md) |
-| Postmark | `postmark` | Server token | Server token | No option. [Data is kept in the US](https://postmarkapp.com/eu-privacy) | [Guide](docs/providers/postmark.md) |
-| Resend | `resend` | API key | API key | No option: chosen per domain. [Account data and logs are kept in the US](https://resend.com/docs/dashboard/domains/regions) | [Guide](docs/providers/resend.md) |
+| Service | Status | Provider id | Authentication | Stored secret | Regions | Guide |
+|---|---|---|---|---|---|---|
+| Amazon SES | ✅ Real account | `aws-ses` | AWS credential chain, such as an IAM role | None with an IAM role; access keys otherwise | `region`: the SES region of the verified identity | [Guide](docs/providers/aws-ses.md) |
+| Microsoft 365 | 🧪 First users wanted | `microsoft-365` | Entra ID: workload identity federation or client secret | None with federation; the client secret otherwise | `cloud`: `global`, `us-gov`, `us-dod`, `china` | [Guide](docs/providers/microsoft-365.md) |
+| Google Workspace | 🧪 First users wanted | `google-workspace` | Domain-wide delegation: platform identity or key file | None with a platform identity; the key file otherwise | No option: one global API address | [Guide](docs/providers/google-workspace.md) |
+| SendGrid | 🧪 First users wanted | `sendgrid` | API key | API key | `region`: `global`, `eu` | [Guide](docs/providers/sendgrid.md) |
+| Mailgun | 🧪 First users wanted | `mailgun` | API key | API key | `region`: `us`, `eu`, `au` | [Guide](docs/providers/mailgun.md) |
+| Postmark | 🧪 First users wanted | `postmark` | Server token | Server token | No option. [Data is kept in the US](https://postmarkapp.com/eu-privacy) | [Guide](docs/providers/postmark.md) |
+| Resend | ✅ Real account | `resend` | API key | API key | No option: chosen per domain. [Account data and logs are kept in the US](https://resend.com/docs/dashboard/domains/regions) | [Guide](docs/providers/resend.md) |
 
 **Which one should I use?** Usually the service that already sends mail for your domain.
 
@@ -44,10 +44,15 @@ Each service is its own jar, `keycloak-email-sender-<id>-<version>.jar`. Install
 - **An EU endpoint:** Amazon SES (an EU region), SendGrid (`region=eu`, on a Pro plan or above) or Mailgun
   (`region=eu`).
 
-The six services added in 1.1.0 were written from the vendors' documentation and are tested against stubs of their APIs.
-Resend has also been tried with a real account; Microsoft 365, Google Workspace, SendGrid, Mailgun and Postmark **have
-not yet**. Try the one you choose with **Test connection** before you rely on it, and please
-[report](https://github.com/lorexoff/keycloak-email-senders/issues) what you find.
+**Status:**
+
+- ✅ **Real account:** a password reset sent by a released jar through a real account arrived, with its link intact. The
+  guide says what else was tried.
+- 🧪 **First users wanted:** built from the vendor's documentation and tested on a real Keycloak against a stub of the
+  API, not yet with a real account. Try it with **Test connection** before you rely on it.
+
+Using one of them? [Tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose): a setup
+that works is as useful to know about as a bug.
 
 ## Quick start
 
