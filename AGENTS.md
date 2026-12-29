@@ -65,7 +65,8 @@ service.
 7. **Integration test.** Add the module as a dependency of `integration-tests`, and one IT class like
    `AwsSesEmailSenderIT` with a stub of the API. It calls `ServiceJar.assertDeployedWithRelocatedCore`, which proves that
    the server ran the released jar.
-8. **Documentation.** The guide in `docs/providers/<provider-id>.md`, following `docs/providers/_template.md`, the row in
+8. **Documentation.** The guide in `docs/providers/<provider-id>.md`, following `docs/providers/_template.md`, its row in
+   `docs/index.md` and its description in `docs/_config.yml` (the documentation site is built from `docs/`), the row in
    `README.md` and the line in `CHANGELOG.md`. The release workflow publishes the new jar without a change.
 
 ## Design rules

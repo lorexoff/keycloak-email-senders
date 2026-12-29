@@ -1,7 +1,13 @@
-# Mailgun
+# Send Keycloak email with the Mailgun API instead of SMTP
 
-Provider id `mailgun`, jar `keycloak-email-sender-mailgun-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the Mailgun API instead of SMTP, install the
+`mailgun` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It authenticates with
+an API key that stays out of the realm settings.
+
+Provider id `mailgun`, jar `keycloak-email-sender-mailgun-<version>.jar`.
+
+**Status:** tested on a real Keycloak against a stub of the API, not yet with a real account. If you use it,
+[tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose).
 
 ## At a glance
 
@@ -16,7 +22,7 @@ message.
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A Mailgun account with a
   [verified sending domain](https://documentation.mailgun.com/docs/mailgun/user-manual/domains/domains-verify)
   of your own. Unverified domains have a sending limit of 300 emails per day.
@@ -43,7 +49,7 @@ MAILGUN_API_KEY=<sending key> bin/kc.sh start --optimized \
     --spi-email-sender--mailgun--region=eu
 ```
 
-In a container, add the jar and build as in the [container image](../../README.md#container-image) example, with
+In a container, add the jar and build as in the [container image](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#container-image) example, with
 `KC_SPI_EMAIL_SENDER__PROVIDER=mailgun`. Pass the key at run time from your platform's secret store, not in the image.
 
 Then configure the realm email settings. The Admin Console requires a *Host*: enter any placeholder, such as
@@ -106,7 +112,7 @@ everything in the account, for every domain.
 - **Internationalised domains** in addresses are refused; configure the `xn--…` form.
 - **Not tried with a real account.** The provider is tested against a stub of the documented API.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 

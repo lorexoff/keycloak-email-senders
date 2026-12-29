@@ -1,7 +1,13 @@
-# Postmark
+# Send Keycloak email with the Postmark API instead of SMTP
 
-Provider id `postmark`, jar `keycloak-email-sender-postmark-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the Postmark API instead of SMTP, install the
+`postmark` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It authenticates with
+a server token that stays out of the realm settings.
+
+Provider id `postmark`, jar `keycloak-email-sender-postmark-<version>.jar`.
+
+**Status:** tested on a real Keycloak against a stub of the API, not yet with a real account. If you use it,
+[tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose).
 
 ## At a glance
 
@@ -15,7 +21,7 @@ link tracking are switched off on every message.
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A Postmark account that has been approved. While approval is pending, Postmark only sends to recipients on the same
   domain as the From address.
 - A confirmed Sender Signature or a verified domain for the realm's From address.
@@ -127,7 +133,7 @@ it manages the whole account and cannot send.
 - **Non-ASCII display names.** They are sent as UTF-8 in the JSON. Postmark's API pages do not say how it treats them.
 - **Not tried with a real account.** The provider is tested against a stub of the documented API.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 

@@ -1,7 +1,13 @@
-# Google Workspace
+# Send Keycloak email from Google Workspace with the Gmail API, without SMTP
 
-Provider id `google-workspace`, jar `keycloak-email-sender-google-workspace-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails from a Google Workspace user without SMTP, install the
+`google-workspace` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It calls the Gmail
+API with domain-wide delegation, with the platform's identity or a service account key file.
+
+Provider id `google-workspace`, jar `keycloak-email-sender-google-workspace-<version>.jar`.
+
+**Status:** tested on a real Keycloak against a stub of the API, not yet with a real account. If you use it,
+[tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose).
 
 ## At a glance
 
@@ -15,8 +21,7 @@ Google Cloud service account that your Workspace administrator has allowed to se
 - **The same email as with SMTP.** Gmail receives the complete message, built the way Keycloak's SMTP sender builds it.
 - **No extra dependencies.** No Google SDK and no third-party library in the jar.
 
-> [!WARNING]
-> **Domain-wide delegation cannot be limited to one user.** Whoever controls the service account can send as
+> ⚠️ **Domain-wide delegation cannot be limited to one user.** Whoever controls the service account can send as
 > **anyone in the domain**. Read [Permissions](#permissions) before you set it up.
 
 ### How it works
@@ -42,12 +47,11 @@ sequenceDiagram
 The token is kept for about an hour, so most emails need only the last request. With a key file,
 Keycloak signs the JWT itself and the first two steps do not exist.
 
-**Not tried with a real account.** The provider was written from Google's documentation and tested against stubs
-of these APIs. What the documentation does not settle is marked as *not verified* on this page.
+What Google's documentation does not settle is marked as *not verified* on this page.
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A Google Workspace domain, and a super administrator to authorise the delegation. A personal Gmail account cannot be
   used: it has no domain-wide delegation.
 - A Workspace user to send as, with Gmail. A dedicated one, such as `noreply@example.com`, is advisable: it receives
@@ -332,7 +336,7 @@ configures the server.
 - **Private in logs.** Addresses are removed from Google's error messages, and tokens and keys never appear in them.
 - **Not tried with a real account.** The provider is tested against a stub of the documented APIs.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 
