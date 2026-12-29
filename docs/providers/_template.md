@@ -1,7 +1,11 @@
-# <Service name>
+# Send Keycloak email with the <service> API instead of SMTP
 
-Provider id `<id>`, jar `keycloak-email-sender-<id>-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the <service> API instead of SMTP, install the
+`<id>` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. How it authenticates.
+
+Provider id `<id>`, jar `keycloak-email-sender-<id>-<version>.jar`.
+
+**Status:** whether it was tried with a real account.
 
 ## At a glance
 

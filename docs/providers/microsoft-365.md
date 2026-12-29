@@ -1,7 +1,13 @@
-# Microsoft 365
+# Send Keycloak email from Microsoft 365 with Microsoft Graph, without SMTP
 
-Provider id `microsoft-365`, jar `keycloak-email-sender-microsoft-365-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails from a Microsoft 365 mailbox without SMTP AUTH, install
+the `microsoft-365` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It calls Microsoft
+Graph `sendMail`, with workload identity federation or a client secret.
+
+Provider id `microsoft-365`, jar `keycloak-email-sender-microsoft-365-<version>.jar`.
+
+**Status:** tested on a real Keycloak against a stub of the API, not yet with a real account. If you use it,
+[tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose).
 
 ## At a glance
 
@@ -20,7 +26,7 @@ links.** Read [Copies in Sent Items](#copies-in-sent-items) before you choose th
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A Microsoft 365 organization with Exchange Online, and a mailbox to send from.
 - An administrator who can register an application in Microsoft Entra ID, and one who can assign roles in Exchange
   Online.
@@ -342,7 +348,7 @@ eDiscovery searches. So:
 - **Sending limits.** A mailbox can send
   [30 messages a minute and reach 10,000 recipients a day](https://learn.microsoft.com/en-us/office365/servicedescriptions/exchange-online-service-description/exchange-online-limits),
   and the organization has a limit on external recipients that depends on its licences. Exchange Online is not made for
-  bulk email: a server with many registrations needs one of the other [services](../../README.md#services).
+  bulk email: a server with many registrations needs one of the other [services](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#services).
 - **Request limits.** Microsoft Graph allows an application
   [four requests at a time and 10,000 in ten minutes](https://learn.microsoft.com/en-us/graph/throttling-limits#outlook-service-limits)
   for each mailbox, and [4 MB](https://learn.microsoft.com/en-us/graph/use-the-api) for each request, about 3 MB of
@@ -366,7 +372,7 @@ eDiscovery searches. So:
   `client-request-id` of each accepted email, which Microsoft support can search for.
 - **Not tried with a real account.** The provider is tested against a stub of the documented APIs.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 

@@ -1,0 +1,40 @@
+# The documentation site: GitHub Pages builds it from this directory.
+title: Keycloak email senders
+description: >-
+  Open source Keycloak extensions that send email through the HTTP API of Amazon SES, Microsoft 365, Google Workspace,
+  SendGrid, Mailgun, Postmark or Resend instead of SMTP.
+url: https://lorexoff.github.io
+baseurl: /keycloak-email-senders
+theme: jekyll-theme-primer
+plugins:
+  - jekyll-sitemap
+# Otherwise the Markdown sources are published next to the pages, and the links between pages lead to them.
+optional_front_matter:
+  remove_originals: true
+exclude:
+  - assets/logos/SOURCES.md
+# Titles come from each page's heading. Descriptions are here and not in the pages, where GitHub would show them as a table.
+defaults:
+  - scope: {path: ""}
+    values: {image: /assets/social-preview.png}
+  - scope: {path: providers/aws-ses.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails through the Amazon SES v2 API with an IAM role (IRSA, ECS, EC2) instead of SMTP credentials."
+  - scope: {path: providers/microsoft-365.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails from an Exchange Online mailbox through Microsoft Graph sendMail instead of SMTP AUTH."
+  - scope: {path: providers/google-workspace.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails from Google Workspace through the Gmail API instead of SMTP."
+  - scope: {path: providers/sendgrid.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails through the SendGrid v3 Mail Send API instead of SMTP."
+  - scope: {path: providers/mailgun.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails through the Mailgun messages API (US, EU, AU) instead of SMTP."
+  - scope: {path: providers/postmark.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails through the Postmark Email API instead of SMTP."
+  - scope: {path: providers/resend.md}
+    values:
+      description: "Keycloak extension that sends password reset and other emails through the Resend API instead of SMTP."

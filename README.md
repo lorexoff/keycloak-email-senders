@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://lorexoff.github.io/keycloak-email-senders/">Documentation site</a> ·
   <a href="#services">Services</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#configuration">Configuration</a> ·

@@ -1,7 +1,12 @@
-# Resend
+# Send Keycloak email with the Resend API instead of SMTP
 
-Provider id `resend`, jar `keycloak-email-sender-resend-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the Resend API instead of SMTP, install the
+`resend` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It authenticates with
+an API key that stays out of the realm settings.
+
+Provider id `resend`, jar `keycloak-email-sender-resend-<version>.jar`.
+
+**Status:** tried with a real account. [What was tried](#limits-and-behaviour-to-know).
 
 ## At a glance
 
@@ -14,7 +19,7 @@ bodies go as separate fields, and Resend builds the message.
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A Resend account and a [verified domain](https://resend.com/docs/dashboard/domains/introduction) for the realm's
   *From* address.
 - Outbound HTTPS from Keycloak to `api.resend.com`.
@@ -121,7 +126,7 @@ includes convincing password reset messages, but it cannot read sent email, cont
 - **Tried with a real account.** On 2026-12-28, version 1.1.0 on Keycloak 26.8.4 delivered password reset and test
   emails from a verified domain, with their links unchanged. The automated tests use a stub of the documented API.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 

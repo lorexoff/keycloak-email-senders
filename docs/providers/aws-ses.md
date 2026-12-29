@@ -1,7 +1,12 @@
-# Amazon SES
+# Send Keycloak email with Amazon SES and IAM roles, without SMTP
 
-Provider id `aws-ses`, jar `keycloak-email-sender-aws-ses-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the Amazon SES API instead of SMTP, install the
+`aws-ses` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It signs each request with
+the credentials of the AWS credential chain, so with an IAM role no SMTP password or access key is stored.
+
+Provider id `aws-ses`, jar `keycloak-email-sender-aws-ses-<version>.jar`.
+
+**Status:** tried with a real account. [What was tried](#limits-and-behaviour-to-know).
 
 ## At a glance
 
@@ -36,7 +41,7 @@ sequenceDiagram
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - An identity (domain or address) verified in Amazon SES, in the region you configure.
 - AWS credentials that Keycloak can reach, preferably an IAM role.
 
@@ -208,7 +213,7 @@ grants the right action.
   access keys, with its link unchanged. IAM roles, configuration sets and From names with non-ASCII characters have not
   been tried with a real account. The automated tests use a stub of the SES API.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 

@@ -1,7 +1,13 @@
-# SendGrid
+# Send Keycloak email with the SendGrid API instead of SMTP
 
-Provider id `sendgrid`, jar `keycloak-email-sender-sendgrid-<version>.jar`. Part of
-[Keycloak email senders](../../README.md).
+To send Keycloak's password reset, verification and other emails through the SendGrid API instead of SMTP, install the
+`sendgrid` provider of [Keycloak email senders](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md), an open source Keycloak extension. It authenticates with
+an API key that stays out of the realm settings.
+
+Provider id `sendgrid`, jar `keycloak-email-sender-sendgrid-<version>.jar`.
+
+**Status:** tested on a real Keycloak against a stub of the API, not yet with a real account. If you use it,
+[tell us how it went](https://github.com/lorexoff/keycloak-email-senders/issues/new/choose).
 
 ## At a glance
 
@@ -15,7 +21,7 @@ SendGrid builds the MIME message from them, so headers and encodings are SendGri
 
 ## Requirements
 
-- A Keycloak version listed under [Compatibility](../../README.md#compatibility).
+- A Keycloak version listed under [Compatibility](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#compatibility).
 - A SendGrid account with a verified [Sender Identity](https://www.twilio.com/docs/sendgrid/for-developers/sending-email/sender-identity) for the
   realm's *From* address: an authenticated domain, or for testing only a verified single sender.
 - For EU sending, a Pro plan or above, an EU IP address and an EU regional subuser
@@ -47,7 +53,7 @@ bin/kc.sh start --optimized
 Selecting the provider is a build-time option, so it takes effect through `kc.sh build`, not through a restart
 alone. In a container or on Kubernetes, set `KC_SPI_EMAIL_SENDER__PROVIDER=sendgrid` at build time and inject
 `SENDGRID_API_KEY` from a secret at run time, never into the image. See the
-[container image example](../../README.md#container-image).
+[container image example](https://github.com/lorexoff/keycloak-email-senders/blob/main/README.md#container-image).
 
 **3. Configure the realm email settings.** The Admin Console still requires a *Host*: enter any placeholder, such
 as `sendgrid`. **Test connection** then sends a real email through SendGrid.
@@ -105,7 +111,7 @@ domain: store it as a secret, and delete and replace it if it leaks.
 - **Accepted is not delivered.** The server log records the `X-Message-ID` at DEBUG level.
 - **Not tried with a real account.** The provider is tested against a stub of the documented API.
 
-To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
+To report a vulnerability, see [SECURITY.md](https://github.com/lorexoff/keycloak-email-senders/blob/main/SECURITY.md).
 
 ## Troubleshooting
 
